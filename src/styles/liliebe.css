@@ -925,50 +925,6 @@ body {
   transform: scale(1.25);
 }
 
-/* === Bottom-Right: Bunny-Hoodie Mascot Companion & Handwritten Speech Bubble === */
-.chibi-coach-area {
-  position: fixed;
-  right: max(16px, env(safe-area-inset-right));
-  bottom: max(14px, env(safe-area-inset-bottom));
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 7px;
-  pointer-events: none;
-  max-width: min(215px, 34vw);
-  transition: opacity 0.25s ease, transform 0.25s ease;
-}
-
-.coach-bubble {
-  position: relative;
-  background: #fffaf3;
-  color: #5b2a3a;
-  border: 2.4px solid #5b2a3a;
-  border-radius: 18px;
-  box-shadow: 0 4px 0 #5b2a3a;
-  padding: 8px 13px;
-  font-family: var(--font-hand);
-  font-size: clamp(0.92rem, 1.45vw, 1.12rem);
-  font-weight: 400;
-  line-height: 1.22;
-  text-align: center;
-  animation: bubbleFloat 0.28s ease;
-}
-
-.coach-bubble::after {
-  content: '';
-  position: absolute;
-  bottom: -8px;
-  right: 26px;
-  width: 12px;
-  height: 12px;
-  background: #fffaf3;
-  border-right: 2.4px solid #5b2a3a;
-  border-bottom: 2.4px solid #5b2a3a;
-  transform: rotate(45deg);
-}
-
 body[data-theme='night'] .action-cue {
   color: #5a2a40;
 }
@@ -988,41 +944,7 @@ body[data-theme='night'] .settings-toggle-row {
   background: rgba(255, 255, 255, 0.14);
 }
 
-.chibi-avatar-slot {
-  width: clamp(78px, 10vw, 108px);
-  height: clamp(78px, 10vw, 108px);
-  filter: drop-shadow(0 6px 12px rgba(102, 48, 72, 0.2));
-  animation: chibiIdle 2.2s ease-in-out infinite;
-}
-
-.chibi-avatar-slot.cheer {
-  animation: chibiCheer 0.48s ease-in-out 2;
-}
-
-.chibi-avatar-slot img,
-.chibi-avatar-slot svg {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-}
-
-/* On Intro Screen, tuck mascot subtly higher on narrow viewports so dock stays spotless */
-body[data-screen='menu'] .chibi-coach-area {
-  bottom: max(16px, env(safe-area-inset-bottom));
-}
-
 /* === Animations === */
-@keyframes chibiIdle {
-  0%, 100% { transform: translateY(0) rotate(-1deg); }
-  50% { transform: translateY(-5px) rotate(1.5deg); }
-}
-
-@keyframes chibiCheer {
-  0%, 100% { transform: translateY(0) scale(1); }
-  45% { transform: translateY(-13px) scale(1.06, 0.95); }
-}
-
 @keyframes cueBounceIn {
   0% { transform: scale(0.76); opacity: 0; }
   100% { transform: scale(1); opacity: 1; }
@@ -1032,11 +954,6 @@ body[data-screen='menu'] .chibi-coach-area {
   0% { transform: scale(0.86); }
   60% { transform: scale(1.08); }
   100% { transform: scale(1); }
-}
-
-@keyframes bubbleFloat {
-  0% { transform: translateY(5px) scale(0.95); opacity: 0.7; }
-  100% { transform: translateY(0) scale(1); opacity: 1; }
 }
 
 @keyframes shimmerPulse {
@@ -1075,17 +992,6 @@ body[data-screen='menu'] .chibi-coach-area {
 
   .intro-overlay {
     padding-top: max(84px, calc(env(safe-area-inset-top) + 74px));
-  }
-
-  /* Keep mascot cleanly above bottom intro dock in portrait so ZERO overlap occurs */
-  body[data-screen='menu'] .chibi-coach-area {
-    bottom: 196px;
-    max-width: 195px;
-  }
-
-  .chibi-avatar-slot {
-    width: 82px;
-    height: 82px;
   }
 
   .pip-camera-box {

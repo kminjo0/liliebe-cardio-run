@@ -157,6 +157,7 @@ export class ChibiCoach {
 
   _renderAvatar(mood) {
     this.mood = mood;
+    if (!this.avatarSlotEl) return;
     if (this.customImageSrc) {
       if (!this.avatarSlotEl.querySelector('img')) {
         const img = document.createElement('img');
@@ -183,27 +184,29 @@ export class ChibiCoach {
       this.bubbleTextEl.textContent = text;
     }
 
-    const moodMap = {
-      welcome: 'idle',
-      calibrate: 'idle',
-      countdown: 'cheer',
-      start: 'cheer',
-      jump: 'jump',
-      lowimpact_jump: 'cheer',
-      squat: 'cheer',
-      combo: 'fire',
-      boost: 'fire',
-      hiit_work: 'fire',
-      hiit_rest: 'idle',
-      hit: 'oops',
-      finish: 'finish',
-    };
-    this._renderAvatar(moodMap[eventKey] || 'idle');
+    if (this.avatarSlotEl) {
+      const moodMap = {
+        welcome: 'idle',
+        calibrate: 'idle',
+        countdown: 'cheer',
+        start: 'cheer',
+        jump: 'jump',
+        lowimpact_jump: 'cheer',
+        squat: 'cheer',
+        combo: 'fire',
+        boost: 'fire',
+        hiit_work: 'fire',
+        hiit_rest: 'idle',
+        hit: 'oops',
+        finish: 'finish',
+      };
+      this._renderAvatar(moodMap[eventKey] || 'idle');
 
-    if (['jump', 'squat', 'combo', 'boost', 'start', 'finish'].includes(eventKey)) {
-      this.avatarSlotEl.classList.remove('cheer');
-      void this.avatarSlotEl.offsetWidth;
-      this.avatarSlotEl.classList.add('cheer');
+      if (['jump', 'squat', 'combo', 'boost', 'start', 'finish'].includes(eventKey)) {
+        this.avatarSlotEl.classList.remove('cheer');
+        void this.avatarSlotEl.offsetWidth;
+        this.avatarSlotEl.classList.add('cheer');
+      }
     }
 
     if (this.sound && ['start', 'boost', 'combo', 'hiit_work', 'hiit_rest', 'finish'].includes(eventKey)) {
