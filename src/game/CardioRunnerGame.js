@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   DURATION_PRESETS,
   INTENSITY_PRESETS,
@@ -9,54 +10,26 @@ import {
 import { DioramaAssets } from './DioramaAssets.js';
 import { ParticleSystem } from './ParticleSystem.js';
 
+// Exact Liliebe World (hangout.html) Sky Dome Shader
 const SKY_VERT = `
-  varying vec3 vWorldPosition;
+  varying vec3 vP;
   void main() {
-    vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-    vWorldPosition = worldPosition.xyz;
-    gl_Position = projectionMatrix * viewMatrix * worldPosition;
+    vP = position;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
 `;
 
 const SKY_FRAG = `
-  uniform vec3 uTopColor;
-  uniform vec3 uMidColor;
-  uniform vec3 uBottomColor;
-  uniform float uStarOpacity;
-  uniform float uAuroraOpacity;
-  uniform float uTime;
-  varying vec3 vWorldPosition;
-
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-  }
-
+  uniform vec3 top;
+  uniform vec3 mid;
+  uniform vec3 bot;
+  varying vec3 vP;
   void main() {
-    vec3 dir = normalize(vWorldPosition);
-    float h = clamp(dir.y * 0.85 + 0.28, 0.0, 1.0);
-    vec3 col = h < 0.5
-      ? mix(uBottomColor, uMidColor, smoothstep(0.0, 0.5, h))
-      : mix(uMidColor, uTopColor, smoothstep(0.5, 1.0, h));
-
-    float wave = sin(dir.x * 5.0 + uTime * 0.35) * 0.06;
-    float band = smoothstep(0.18, 0.34, dir.y + wave) * (1.0 - smoothstep(0.34, 0.56, dir.y + wave));
-    vec3 auraCol = mix(vec3(1.0, 0.72, 0.88), vec3(0.76, 0.92, 1.0), dir.x * 0.5 + 0.5);
-    col += auraCol * band * uAuroraOpacity * 0.45;
-
-    if (uStarOpacity > 0.01 && dir.y > 0.04) {
-      vec2 sph = vec2(atan(dir.z, dir.x) * 24.0, asin(clamp(dir.y, -1.0, 1.0)) * 24.0);
-      vec2 cell = floor(sph);
-      vec2 f = fract(sph) - 0.5;
-      float r = hash(cell);
-      if (r > 0.945) {
-        float dist = length(f);
-        float dotStar = smoothstep(0.16, 0.03, dist);
-        float twinkle = 0.55 + 0.45 * sin(uTime * 3.2 + r * 60.0);
-        col += vec3(1.0, 0.98, 0.94) * dotStar * twinkle * uStarOpacity * smoothstep(0.04, 0.22, dir.y);
-      }
-    }
-
-    gl_FragColor = vec4(col, 1.0);
+    float h = normalize(vP).y;
+    vec3 c = mix(bot, mid, smoothstep(-0.45, 0.08, h));
+    c = mix(c, top, smoothstep(0.05, 0.75, h));
+    gl_FragColor = vec4(c, 1.0);
+    #include <colorspace_fragment>
   }
 `;
 
@@ -73,25 +46,25 @@ export class CardioRunnerGame {
     this.intensityId = 'chill';
     this.themeId = 'sunset';
     this.lowImpact = false;
-    this.state = 'menu'; // 'menu' | 'transitioning' | 'calibrating' | 'countdown' | 'playing' | 'paused' | 'summary'
+    this.state = 'menu';
 
-    // Interactive orbit for 3D Floating Island intro
-    this.introYaw = 0;
-    this.introTargetYaw = 0;
-    this.introPitch = 0.16;
-    this.introTargetPitch = 0.16;
+    // Interactive orbit for Liliebe World 3D Floating Island intro
+    this.introYaw = 0.28;
+    this.introTargetYaw = 0.28;
+    this.introPitch = 0.24;
+    this.introTargetPitch = 0.24;
     this.isDraggingIsland = false;
     this.dragLastX = 0;
     this.dragLastY = 0;
 
-    // Cinematic camera swoop state
+    // Cinematic swoop state
     this.transitionProgress = 0;
-    this.transitionDuration = 1.15;
+    this.transitionDuration = 1.2;
     this.transitionStartPos = new THREE.Vector3();
     this.transitionStartLook = new THREE.Vector3();
     this.transitionOnDone = null;
 
-    // Spring physics for bunny ears & stumble wobble
+    // Bunny ear spring physics + stumble wobble
     this.earVelL = 0;
     this.earVelR = 0;
     this.earAngleL = 0.14;
@@ -102,11 +75,13 @@ export class CardioRunnerGame {
     this._initRenderer();
     this._initScene();
     this._initWorld();
+    this._initMoodLerp();
     this._initIntroOrbit();
     this._resetStats();
 
     this.clock = new THREE.Clock();
     this.elapsed = 0;
+    this.frameCount = 0;
     this.trailTimer = 0;
     this.hudTimer = 0;
     this.activeCueText = '';
@@ -122,75 +97,135 @@ export class CardioRunnerGame {
   }
 
   _initRenderer() {
+    this.isCoarse = matchMedia('(pointer: coarse)').matches;
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
       antialias: true,
       alpha: false,
       powerPreference: 'high-performance',
     });
-    // Crisp Retina iPad rendering capped at 2.0 to prevent overheating
+    // Crisp Retina iPad rendering capped at 2.0 + real soft shadows matching hangout.html
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = this.isCoarse ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 1.02;
   }
 
   _initScene() {
     this.scene = new THREE.Scene();
+
+    // Liliebe World signature RoomEnvironment reflections for glossy chrome, pearls, icing & cherry accents!
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+
     const theme = SKY_THEMES[this.themeId];
     this.scene.fog = new THREE.Fog(theme.fogColor, theme.fogNear, theme.fogFar);
 
-    this.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 240);
-    this.camera.position.set(0, 4.4, 13.5);
-    this.camera.lookAt(0, 0.7, 0);
+    this.camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 320);
+    this.camera.position.set(4, 6.2, 16.5);
+    this.camera.lookAt(0, 0.6, 0);
 
-    // Warm soft clay lighting + dreamy back-rim light
-    this.ambientLight = new THREE.AmbientLight(theme.ambientColor, theme.ambientIntensity);
-    this.scene.add(this.ambientLight);
-
+    // Exact Liliebe World Hemisphere + Shadow-Casting Sun Lighting
     this.hemiLight = new THREE.HemisphereLight(theme.hemiSky, theme.hemiGround, theme.hemiIntensity);
     this.scene.add(this.hemiLight);
 
     this.sunLight = new THREE.DirectionalLight(theme.sunColor, theme.sunIntensity);
     this.sunLight.position.set(...theme.sunPosition);
-    this.scene.add(this.sunLight);
+    this.sunLight.castShadow = true;
+    const mapSz = this.isCoarse ? 1024 : 2048;
+    this.sunLight.shadow.mapSize.set(mapSz, mapSz);
+    Object.assign(this.sunLight.shadow.camera, {
+      left: -12,
+      right: 12,
+      top: 12,
+      bottom: -12,
+      near: 1,
+      far: 55,
+    });
+    this.sunLight.shadow.bias = -0.0004;
+    this.sunLight.shadow.normalBias = 0.03;
+    this.scene.add(this.sunLight, this.sunLight.target);
 
-    this.rimLight = new THREE.DirectionalLight(theme.rimColor, 0.56);
-    this.rimLight.position.set(-10, 11, -12);
-    this.scene.add(this.rimLight);
-
-    // Gradient Sky Dome
+    // Exact Liliebe World Sky Dome
     this.skyUniforms = {
-      uTopColor: { value: new THREE.Color(theme.topColor) },
-      uMidColor: { value: new THREE.Color(theme.midColor) },
-      uBottomColor: { value: new THREE.Color(theme.bottomColor) },
-      uStarOpacity: { value: theme.starOpacity },
-      uAuroraOpacity: { value: theme.auroraOpacity },
-      uTime: { value: 0 },
+      top: { value: new THREE.Color(theme.topColor) },
+      mid: { value: new THREE.Color(theme.midColor) },
+      bot: { value: new THREE.Color(theme.bottomColor) },
     };
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(150, 24, 18),
+      new THREE.SphereGeometry(220, 32, 16),
       new THREE.ShaderMaterial({
-        vertexShader: SKY_VERT,
-        fragmentShader: SKY_FRAG,
         uniforms: this.skyUniforms,
         side: THREE.BackSide,
         depthWrite: false,
+        fog: false,
+        vertexShader: SKY_VERT,
+        fragmentShader: SKY_FRAG,
       })
     );
     this.scene.add(skyDome);
+
+    // Crisp pinpoint Starfield (from hangout.html)
+    const starN = 900;
+    const starPos = new Float32Array(starN * 3);
+    const starCol = new Float32Array(starN * 3);
+    const sCols = [new THREE.Color('#ffffff'), new THREE.Color('#ffd6ec'), new THREE.Color('#c9f5ff')];
+    for (let i = 0; i < starN; i++) {
+      const u = Math.random();
+      const v = Math.random() * 0.9 + 0.1;
+      const th = u * Math.PI * 2;
+      const ph = Math.acos(v);
+      starPos.set(
+        [Math.sin(ph) * Math.cos(th) * 170, Math.cos(ph) * 170, Math.sin(ph) * Math.sin(th) * 170],
+        i * 3
+      );
+      const sc = sCols[i % sCols.length];
+      starCol.set([sc.r, sc.g, sc.b], i * 3);
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    starGeo.setAttribute('color', new THREE.BufferAttribute(starCol, 3));
+    this.stars = new THREE.Points(
+      starGeo,
+      new THREE.PointsMaterial({
+        size: 2.1,
+        sizeAttenuation: false,
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+        opacity: theme.stars,
+      })
+    );
+    this.scene.add(this.stars);
   }
 
   _initWorld() {
     this.assets = new DioramaAssets();
     this.particles = new ParticleSystem(this.scene);
 
-    // --- A. 3D Floating Island Intro Group ---
+    // 1. Liliebe World Hangout-Style 3D Floating Island Intro
     this.introIsland = this.assets.createIntroFloatingIsland();
     this.introIsland.position.set(0, 0, 0);
     this.scene.add(this.introIsland);
 
-    // --- B. Endless Runner Track & Parallax Group (hidden during intro, revealed on transition) ---
+    // Intro drifting puffy clouds orbiting gently in sky
+    this.introSkyClouds = [];
+    for (let i = 0; i < 6; i++) {
+      const c = this.assets.createFluffyCloud(1.1 + (i % 3) * 0.35);
+      const a = (i / 6) * Math.PI * 2 + 0.5;
+      const r = 18 + (i % 3) * 5;
+      const y = i % 2 === 0 ? 4.5 + (i % 3) * 1.8 : -5.5 - (i % 2) * 2.2;
+      c.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+      c.userData = { a, r, y, sp: 0.014 + (i % 3) * 0.005 };
+      this.introIsland.add(c);
+      this.introSkyClouds.push(c);
+    }
+
+    // 2. Endless Runner Track & Parallax Liliebe Archipelago (hidden during intro)
     this.runnerWorldGroup = new THREE.Group();
     this.runnerWorldGroup.visible = false;
     this.scene.add(this.runnerWorldGroup);
@@ -208,8 +243,8 @@ export class CardioRunnerGame {
     for (let i = 0; i < 10; i++) {
       const side = i % 2 === 0 ? -1 : 1;
       const island = this.assets.createSideIsland(i);
-      const xOffset = side * (9.5 + (i % 3) * 3.4);
-      const yOffset = -0.8 + Math.sin(i * 1.7) * 2.1;
+      const xOffset = side * (9.8 + (i % 3) * 3.4);
+      const yOffset = -0.5 + Math.sin(i * 1.7) * 1.8;
       const zOffset = 6 - i * 11.5;
       island.position.set(xOffset, yOffset, zOffset);
       island.userData.baseY = yOffset;
@@ -219,39 +254,25 @@ export class CardioRunnerGame {
     }
 
     this.skyClouds = [];
-    for (let i = 0; i < 14; i++) {
-      const c = this.assets.createFluffyCloud(1.3 + (i % 3) * 0.55);
+    for (let i = 0; i < 12; i++) {
+      const c = this.assets.createFluffyCloud(1.25 + (i % 3) * 0.45);
       const side = i % 2 === 0 ? -1 : 1;
-      c.position.set(
-        side * (7 + ((i * 3.7) % 18)),
-        5.5 + (i % 4) * 2.4,
-        -8 - i * 7.5
-      );
+      c.position.set(side * (8 + ((i * 3.9) % 18)), 5.8 + (i % 4) * 2.4, -8 - i * 8.2);
       c.userData.baseY = c.position.y;
       c.userData.phase = i * 0.9;
       this.runnerWorldGroup.add(c);
       this.skyClouds.push(c);
     }
 
-    this.balloons = [];
-    for (let i = 0; i < 3; i++) {
-      const b = this.assets.createHeartBalloon(0.9 + i * 0.18);
-      b.position.set(i === 1 ? 15 : -14 - i * 2, 7.5 + i * 2.2, -32 - i * 22);
-      b.userData.baseY = b.position.y;
-      b.userData.phase = i * 2.1;
-      this.runnerWorldGroup.add(b);
-      this.balloons.push(b);
-    }
-
-    // Shared Orbital Backdrop (gorgeous in both intro & run!)
+    // Horizon Y2K Chrome Orbital Rings + Rainbow (visible during running!)
     this.orbitalBackdrop = this.assets.createOrbitalBackdrop();
     this.orbitalBackdrop.position.set(0, 12.5, -78);
-    this.scene.add(this.orbitalBackdrop);
+    this.runnerWorldGroup.add(this.orbitalBackdrop);
 
-    // --- C. Upgraded 3D Bunny-Hoodie Character ---
+    // 3. Upgraded 3D Bunny-Hoodie Character
     this.player = this.assets.createPlayerCharacter();
-    this.player.root.position.set(0, 0, 0.15);
-    this.player.root.rotation.y = Math.PI; // Facing camera on Floating Island intro!
+    this.player.root.position.set(0, 0.35, 1.55);
+    this.player.root.rotation.y = Math.PI;
     this.scene.add(this.player.root);
 
     this.obstacles = [];
@@ -274,6 +295,97 @@ export class CardioRunnerGame {
     this.externalCadence = 0;
   }
 
+  _initMoodLerp() {
+    const t = SKY_THEMES[this.themeId];
+    this.curMood = {
+      top: new THREE.Color(t.topColor),
+      mid: new THREE.Color(t.midColor),
+      bot: new THREE.Color(t.bottomColor),
+      fog: new THREE.Color(t.fogColor),
+      hemiS: new THREE.Color(t.hemiSky),
+      hemiG: new THREE.Color(t.hemiGround),
+      sun: new THREE.Color(t.sunColor),
+      cloud: new THREE.Color(t.cloudColor),
+      sunP: new THREE.Vector3(...t.sunPosition),
+      hemi: t.hemiIntensity,
+      sunI: t.sunIntensity,
+      exp: t.exposure,
+      stars: t.stars,
+      ff: t.fireflies,
+      crystal: t.crystalEmissive,
+      fairy: t.fairyEmissive,
+      neon: t.neonEmissive,
+      glow: t.underGlow,
+      sparkle: t.sparkleOpacity,
+      wfGlow: t.wfGlow,
+    };
+    this._applyMoodState();
+  }
+
+  _stepMoodLerp(dt) {
+    const T = SKY_THEMES[this.themeId];
+    const f = 1 - Math.exp(-Math.min(dt, 0.1) * 3.2);
+    const m = this.curMood;
+
+    m.top.lerp(new THREE.Color(T.topColor), f);
+    m.mid.lerp(new THREE.Color(T.midColor), f);
+    m.bot.lerp(new THREE.Color(T.bottomColor), f);
+    m.fog.lerp(new THREE.Color(T.fogColor), f);
+    m.hemiS.lerp(new THREE.Color(T.hemiSky), f);
+    m.hemiG.lerp(new THREE.Color(T.hemiGround), f);
+    m.sun.lerp(new THREE.Color(T.sunColor), f);
+    m.cloud.lerp(new THREE.Color(T.cloudColor), f);
+    m.sunP.lerp(new THREE.Vector3(...T.sunPosition), f);
+
+    m.hemi += (T.hemiIntensity - m.hemi) * f;
+    m.sunI += (T.sunIntensity - m.sunI) * f;
+    m.exp += (T.exposure - m.exp) * f;
+    m.stars += (T.stars - m.stars) * f;
+    m.ff += (T.fireflies - m.ff) * f;
+    m.crystal += (T.crystalEmissive - m.crystal) * f;
+    m.fairy += (T.fairyEmissive - m.fairy) * f;
+    m.neon += (T.neonEmissive - m.neon) * f;
+    m.glow += (T.underGlow - m.glow) * f;
+    m.sparkle += (T.sparkleOpacity - m.sparkle) * f;
+    m.wfGlow += (T.wfGlow - m.wfGlow) * f;
+
+    this._applyMoodState();
+  }
+
+  _applyMoodState() {
+    const m = this.curMood;
+    this.skyUniforms.top.value.copy(m.top);
+    this.skyUniforms.mid.value.copy(m.mid);
+    this.skyUniforms.bot.value.copy(m.bot);
+    this.scene.fog.color.copy(m.fog);
+    this.hemiLight.color.copy(m.hemiS);
+    this.hemiLight.groundColor.copy(m.hemiG);
+    this.hemiLight.intensity = m.hemi;
+    this.sunLight.color.copy(m.sun);
+    this.sunLight.intensity = m.sunI;
+    this.sunLight.position.copy(m.sunP);
+    this.renderer.toneMappingExposure = m.exp;
+
+    this.stars.material.opacity = m.stars;
+    this.stars.visible = m.stars > 0.01;
+    this.particles.setMoodOpacities(m.sparkle, m.ff);
+
+    const pal = this.assets.pal;
+    pal.crystal.emissiveIntensity = m.crystal;
+    pal.crystal2.emissiveIntensity = m.crystal;
+    pal.amethyst.emissiveIntensity = 0.22 + m.crystal * 0.14;
+    pal.fairy.emissiveIntensity = m.fairy;
+    pal.neonPink.emissiveIntensity = m.neon;
+    pal.neonCyan.emissiveIntensity = m.neon;
+    pal.cloud.color.copy(m.cloud);
+
+    if (this.introIsland?.userData?.underGlow) {
+      this.introIsland.userData.underGlow.intensity = m.glow;
+    }
+    this.assets.flowUniforms.uGlow.value = m.wfGlow;
+    this.assets.gateUniforms.uGlow.value = m.neon * 0.65;
+  }
+
   _initIntroOrbit() {
     const startDrag = (clientX, clientY) => {
       if (this.state !== 'menu') return;
@@ -287,8 +399,8 @@ export class CardioRunnerGame {
       const dy = clientY - this.dragLastY;
       this.dragLastX = clientX;
       this.dragLastY = clientY;
-      this.introTargetYaw = THREE.MathUtils.clamp(this.introTargetYaw - dx * 0.0065, -0.95, 0.95);
-      this.introTargetPitch = THREE.MathUtils.clamp(this.introTargetPitch + dy * 0.004, 0.04, 0.42);
+      this.introTargetYaw = THREE.MathUtils.clamp(this.introTargetYaw - dx * 0.0065, -1.35, 1.35);
+      this.introTargetPitch = THREE.MathUtils.clamp(this.introTargetPitch + dy * 0.004, 0.06, 0.56);
     };
     const endDrag = () => {
       this.isDraggingIsland = false;
@@ -333,32 +445,8 @@ export class CardioRunnerGame {
   }
 
   setTheme(themeId) {
-    const theme = SKY_THEMES[themeId];
-    if (!theme) return;
+    if (!SKY_THEMES[themeId]) return;
     this.themeId = themeId;
-
-    this.skyUniforms.uTopColor.value.set(theme.topColor);
-    this.skyUniforms.uMidColor.value.set(theme.midColor);
-    this.skyUniforms.uBottomColor.value.set(theme.bottomColor);
-    this.skyUniforms.uStarOpacity.value = theme.starOpacity;
-    this.skyUniforms.uAuroraOpacity.value = theme.auroraOpacity;
-
-    this.scene.fog.color.set(theme.fogColor);
-    this.scene.fog.near = theme.fogNear;
-    this.scene.fog.far = theme.fogFar;
-
-    this.ambientLight.color.set(theme.ambientColor);
-    this.ambientLight.intensity = theme.ambientIntensity;
-    this.hemiLight.color.set(theme.hemiSky);
-    this.hemiLight.groundColor.set(theme.hemiGround);
-    this.hemiLight.intensity = theme.hemiIntensity;
-    this.sunLight.color.set(theme.sunColor);
-    this.sunLight.intensity = theme.sunIntensity;
-    this.sunLight.position.set(...theme.sunPosition);
-    this.rimLight.color.set(theme.rimColor);
-
-    this.assets.pal.cream.color.set(theme.cloudTint);
-    this.particles.setSkySparkleColor(theme.sparkleColor);
   }
 
   setDuration(durationId) {
@@ -377,18 +465,14 @@ export class CardioRunnerGame {
     this.lowImpact = Boolean(enabled);
   }
 
-  /**
-   * Seamless cinematic swoop from the 3D Floating Island intro into the rear running camera!
-   */
   beginIntroTransition(onDone) {
     if (this.state === 'transitioning') return;
     this.state = 'transitioning';
     this.transitionProgress = 0;
     this.transitionStartPos.copy(this.camera.position);
-    this.transitionStartLook.set(0, 0.75, 0);
+    this.transitionStartLook.set(0, 0.7, 0);
     this.transitionOnDone = onDone;
 
-    // Reveal the 3-lane track smoothly tucked below & rise into position
     this.runnerWorldGroup.visible = true;
     this.runnerWorldGroup.position.y = -4.5;
     this.introIsland.visible = true;
@@ -416,10 +500,11 @@ export class CardioRunnerGame {
       this.isSquatting = false;
       this.stamina = 0;
       this.boostTimer = 0;
-      this.player.root.position.set(0, 0, 0.15);
+      this.player.root.position.set(0, 0.35, 1.55);
       this.player.root.rotation.y = Math.PI;
-      this.introTargetYaw = 0;
-      this.introTargetPitch = 0.16;
+      this.introTargetYaw = 0.28;
+      this.introTargetPitch = 0.24;
+      this._handleResize();
     } else if (nextState === 'calibrating' || nextState === 'countdown') {
       this._clearDynamicObjects();
       this._resetStats();
@@ -433,6 +518,7 @@ export class CardioRunnerGame {
       this.isJumping = false;
       this.isSquatting = false;
       this.player.root.rotation.y = 0;
+      this._handleResize();
     }
   }
 
@@ -455,6 +541,7 @@ export class CardioRunnerGame {
     this.invincibleTimer = 0;
     this.stumbleTimer = 0;
     this.state = 'playing';
+    this._handleResize();
     this.callbacks.onCoachEvent?.('start');
     this._emitHud(true);
   }
@@ -475,8 +562,6 @@ export class CardioRunnerGame {
       this._completeWorkout();
     }
   }
-
-  // --- Player Controls ---
 
   setTargetLane(laneIndex) {
     const clamped = Math.max(0, Math.min(2, laneIndex));
@@ -552,8 +637,6 @@ export class CardioRunnerGame {
     if (this.state !== 'playing') return;
     this.stamina = Math.min(100, this.stamina + 25);
   }
-
-  // --- Spawning ---
 
   _clearDynamicObjects() {
     for (const obs of this.obstacles) this.scene.remove(obs.mesh);
@@ -643,8 +726,6 @@ export class CardioRunnerGame {
     });
   }
 
-  // --- Main Loop ---
-
   _getCurrentSpeed() {
     if (this.state !== 'playing') return 6.2;
     const mode = this._getModeConfig();
@@ -674,20 +755,18 @@ export class CardioRunnerGame {
     this._rafId = requestAnimationFrame(this._loop);
     const dt = Math.min(this.clock.getDelta(), 0.05);
     this.elapsed += dt;
-    this.skyUniforms.uTime.value = this.elapsed;
+    this.frameCount += 1;
+
+    this._stepMoodLerp(dt);
+    this.assets.flowUniforms.uTime.value = this.elapsed;
+    this.assets.gateUniforms.uTime.value = this.elapsed;
 
     const paused = this.state === 'paused';
     const worldSpeed = paused ? 0 : this._getCurrentSpeed();
 
-    // Slowly rotate sky orbital rings in every state
-    if (this.orbitalBackdrop && !paused) {
-      this.orbitalBackdrop.userData.ring1.rotation.z += dt * 0.14;
-      this.orbitalBackdrop.userData.ring2.rotation.z -= dt * 0.19;
-    }
-
     if (this.state === 'menu') {
       this._updateIntroIsland(dt);
-      this.particles.update(dt, this.elapsed, 2.2);
+      this.particles.update(dt, this.elapsed, 1.4);
     } else if (this.state === 'transitioning') {
       this._updateCinematicTransition(dt);
       this.particles.update(dt, this.elapsed, 8.0);
@@ -704,76 +783,99 @@ export class CardioRunnerGame {
   }
 
   _updateIntroIsland(dt) {
-    // Gentle floating bob of the entire Liliebe World island
-    const bob = Math.sin(this.elapsed * 1.15) * 0.24;
+    const t = this.elapsed;
+    const bob = Math.sin(t * 0.65) * 0.25;
     this.introIsland.position.y = bob;
+    this.introIsland.rotation.z = Math.sin(t * 0.4) * 0.012;
 
-    const data = this.introIsland.userData;
-    if (data.carouselSpinner) data.carouselSpinner.rotation.y += dt * 0.85;
-    for (const r of data.floatingRocks) {
-      r.position.y = r.userData.baseY + Math.sin(this.elapsed * 1.6 + r.userData.phase) * 0.26;
-      r.rotation.y += dt * 0.25;
+    const d = this.introIsland.userData;
+    if (d.carouselSpinner) d.carouselSpinner.rotation.y += dt * 0.5;
+    if (d.carouselRiders) {
+      d.carouselRiders.forEach((r, i) => {
+        r.position.y = 1.0 + Math.sin(t * 2.4 + i * 1.05) * 0.2;
+      });
     }
-    for (const c of data.introClouds) {
-      c.position.y = c.userData.baseY + Math.sin(this.elapsed * 0.9 + c.userData.phase) * 0.2;
+    if (d.chains) {
+      d.chains.forEach((c) => {
+        c.g.rotation.z = Math.sin(t * 0.9 + c.ph) * 0.08;
+        c.g.rotation.x = Math.cos(t * 0.7 + c.ph) * 0.06;
+      });
     }
-    for (const b of data.balloons) {
-      b.position.y = b.userData.baseY + Math.sin(this.elapsed * 1.05 + b.userData.phase) * 0.45;
-      b.rotation.y = Math.sin(this.elapsed * 0.55 + b.userData.phase) * 0.25;
+    if (d.haloRings) {
+      d.haloRings.forEach((r) => {
+        r.spin.rotation.y += dt * 0.14 * r.dir;
+        r.charms.forEach((c, k) => {
+          c.rotation.y += dt * 1.2;
+          c.position.y = 0.32 + Math.sin(t * 1.5 + k) * 0.12;
+        });
+      });
+    }
+    if (d.balloon) {
+      d.balloon.position.y = 3.4 + Math.sin(t * 0.9) * 0.26;
+      d.balloon.rotation.y = Math.sin(t * 0.45) * 0.35;
+      d.balloon.rotation.z = Math.sin(t * 0.7) * 0.06;
+    }
+    if (d.flagHeart) d.flagHeart.rotation.y += dt * 2.0;
+    if (d.chimneyHeart) {
+      d.chimneyHeart.rotation.y += dt * 1.3;
+      d.chimneyHeart.position.y = 3.98 + Math.sin(t * 2) * 0.06;
+    }
+    if (d.heartGateObj) {
+      d.heartGateObj.position.y = 1.62 + Math.sin(t * 1.6) * 0.05;
     }
 
-    // Idle warm-up bounce & cheerful wave for our 3D bunny character on the island!
-    const bouncePhase = this.elapsed * 5.2;
-    const hop = Math.abs(Math.sin(bouncePhase)) * 0.14;
-    this.player.root.position.set(0, bob + 0.06, 0.25);
-    this.player.root.rotation.y = Math.PI + Math.sin(this.elapsed * 0.9) * 0.14;
+    for (const c of this.introSkyClouds) {
+      const u = c.userData;
+      u.a += dt * u.sp;
+      c.position.set(Math.cos(u.a) * u.r, u.y + Math.sin(t * 0.35 + u.r) * 0.35, Math.sin(u.a) * u.r);
+    }
+
+    // Waving 3D Bunny-Hoodie Figurine standing on the stepping stone in front of the Hangout House!
+    const bouncePhase = t * 5.2;
+    const hop = Math.abs(Math.sin(bouncePhase)) * 0.13;
+    this.player.root.position.set(0.05, bob + 0.35, 1.55);
+    this.player.root.rotation.y = Math.PI + Math.sin(t * 0.9) * 0.14;
     this.player.rig.position.y = hop;
-    const sqY = 1 + Math.sin(bouncePhase * 2) * 0.04;
-    const sqXZ = 1 - Math.sin(bouncePhase * 2) * 0.025;
+    const sqY = 1 + Math.sin(bouncePhase * 2) * 0.035;
+    const sqXZ = 1 - Math.sin(bouncePhase * 2) * 0.02;
     this.player.rig.scale.set(sqXZ, sqY, sqXZ);
-    this.player.rig.rotation.set(0, 0, Math.sin(this.elapsed * 2.6) * 0.05);
+    this.player.rig.rotation.set(0, 0, Math.sin(t * 2.6) * 0.05);
 
-    // Cheerful right-arm wave!
-    this.player.rightArm.rotation.z = -2.35 + Math.sin(this.elapsed * 7.5) * 0.35;
+    this.player.rightArm.rotation.z = -2.35 + Math.sin(t * 7.5) * 0.35;
     this.player.rightArm.rotation.x = -0.25;
-    this.player.leftArm.rotation.z = 0.22 + Math.sin(this.elapsed * 3.2) * 0.08;
+    this.player.leftArm.rotation.z = 0.22 + Math.sin(t * 3.2) * 0.08;
     this.player.leftArm.rotation.x = 0.1;
-
-    // Gentle knee bounce
     this.player.leftLeg.rotation.x = Math.sin(bouncePhase) * 0.12;
     this.player.rightLeg.rotation.x = -Math.sin(bouncePhase) * 0.12;
     this.player.leftKnee.rotation.x = 0;
     this.player.rightKnee.rotation.x = 0;
+    this.player.leftEar.rotation.x = 0.08 + Math.sin(bouncePhase - 0.5) * 0.15;
+    this.player.rightEar.rotation.x = 0.08 + Math.sin(bouncePhase - 0.7) * 0.15;
+    this.player.leftEar.rotation.z = 0.18;
+    this.player.rightEar.rotation.z = -0.18;
 
-    // Cute springy ear wiggle
-    this.player.leftEar.rotation.x = 0.08 + Math.sin(bouncePhase - 0.5) * 0.16;
-    this.player.rightEar.rotation.x = 0.08 + Math.sin(bouncePhase - 0.7) * 0.16;
-    this.player.leftEar.rotation.z = 0.18 + Math.sin(this.elapsed * 2.4) * 0.06;
-    this.player.rightEar.rotation.z = -0.18 - Math.sin(this.elapsed * 2.4) * 0.06;
-
-    // Smooth interactive orbit camera around the floating island
+    // Smooth interactive orbit matching hangout.html framing
     if (!this.isDraggingIsland) {
-      const autoSway = Math.sin(this.elapsed * 0.32) * 0.22;
-      this.introYaw = THREE.MathUtils.lerp(this.introYaw, this.introTargetYaw + autoSway, dt * 3.5);
+      const autoSway = Math.sin(t * 0.28) * 0.24;
+      this.introYaw = THREE.MathUtils.lerp(this.introYaw, this.introTargetYaw + autoSway, dt * 3.2);
     } else {
       this.introYaw = THREE.MathUtils.lerp(this.introYaw, this.introTargetYaw, dt * 8);
     }
     this.introPitch = THREE.MathUtils.lerp(this.introPitch, this.introTargetPitch, dt * 6);
 
-    const radius = this._isPortrait ? 16.4 : 13.0;
+    const radius = this._isPortrait ? 23.0 : 18.8;
     const camX = Math.sin(this.introYaw) * Math.cos(this.introPitch) * radius;
-    const camY = 1.6 + Math.sin(this.introPitch) * radius + bob * 0.3;
+    const camY = 1.6 + Math.sin(this.introPitch) * radius + bob * 0.25;
     const camZ = Math.cos(this.introYaw) * Math.cos(this.introPitch) * radius;
 
     this.camera.position.set(camX, camY, camZ);
-    this.camera.lookAt(0, 0.75 + bob * 0.3, -0.3);
+    this.camera.lookAt(0, 0.55 + bob * 0.25, 0);
   }
 
   _updateCinematicTransition(dt) {
     this.transitionProgress = Math.min(1, this.transitionProgress + dt / this.transitionDuration);
     const e = easeInOutCubic(this.transitionProgress);
 
-    // Swoop camera seamlessly into rear running camera
     const endCamPos = new THREE.Vector3(0, 4.25, this._isPortrait ? 9.6 : 8.2);
     const endLookAt = new THREE.Vector3(0, 1.55, -10);
 
@@ -781,14 +883,20 @@ export class CardioRunnerGame {
     const currentLook = new THREE.Vector3().lerpVectors(this.transitionStartLook, endLookAt, e);
     this.camera.lookAt(currentLook);
 
-    // Glide the floating island gently forward/down & rise the 3-lane track into place
-    this.introIsland.position.y = THREE.MathUtils.lerp(0, -6.5, e);
-    this.introIsland.position.z = THREE.MathUtils.lerp(0, 12, e);
-    this.introIsland.scale.setScalar(THREE.MathUtils.lerp(1, 0.45, e));
+    const targetFov = this._isPortrait ? 66 : 54;
+    this.camera.fov = THREE.MathUtils.lerp(this._isPortrait ? 50 : 42, targetFov, e);
+    this.camera.updateProjectionMatrix();
+
+    this.introIsland.position.y = THREE.MathUtils.lerp(0, -7.5, e);
+    this.introIsland.position.z = THREE.MathUtils.lerp(0, 14, e);
+    this.introIsland.scale.setScalar(THREE.MathUtils.lerp(1, 0.42, e));
     this.runnerWorldGroup.position.y = THREE.MathUtils.lerp(-4.5, 0, e);
 
-    // Character turns playfully from facing player (PI) to facing forward along track (0)
-    this.player.root.position.set(0, 0, THREE.MathUtils.lerp(0.25, 0, e));
+    this.player.root.position.set(
+      THREE.MathUtils.lerp(0.05, 0, e),
+      THREE.MathUtils.lerp(0.35, 0, e),
+      THREE.MathUtils.lerp(1.55, 0, e)
+    );
     this.player.root.rotation.y = THREE.MathUtils.lerp(Math.PI, 0, e);
     this.player.rightArm.rotation.z = THREE.MathUtils.lerp(-2.35, -0.18, e);
     this.player.leftArm.rotation.z = THREE.MathUtils.lerp(0.22, 0.18, e);
@@ -825,12 +933,12 @@ export class CardioRunnerGame {
     for (const c of this.skyClouds) {
       c.position.z += cloudSpeed * dt;
       c.position.y = c.userData.baseY + Math.sin(this.elapsed * 0.6 + c.userData.phase) * 0.35;
-      if (c.position.z > 16) c.position.z -= 108;
+      if (c.position.z > 16) c.position.z -= 104;
     }
 
-    for (const b of this.balloons) {
-      b.position.y = b.userData.baseY + Math.sin(this.elapsed * 0.75 + b.userData.phase) * 0.9;
-      b.rotation.y = Math.sin(this.elapsed * 0.4 + b.userData.phase) * 0.25;
+    if (this.orbitalBackdrop) {
+      this.orbitalBackdrop.userData.ring1.rotation.z += dt * 0.14;
+      this.orbitalBackdrop.userData.ring2.rotation.z -= dt * 0.19;
     }
   }
 
@@ -840,7 +948,6 @@ export class CardioRunnerGame {
     this.playerX = THREE.MathUtils.lerp(this.playerX, targetX, Math.min(1, dt * 13));
     const vx = (this.playerX - prevX) / Math.max(dt, 0.001);
 
-    // Jump arc
     if (this.isJumping || this.playerY > 0) {
       this.playerVelY -= 31.5 * dt;
       this.playerY += this.playerVelY * dt;
@@ -856,21 +963,15 @@ export class CardioRunnerGame {
       }
     }
 
-    // Squat hold & smooth blend
     if (this.squatTimer > 0) {
       this.squatTimer -= dt;
       if (this.squatTimer <= 0) this.isSquatting = false;
     }
     this.squatBlend = THREE.MathUtils.lerp(this.squatBlend, this.isSquatting ? 1 : 0, Math.min(1, dt * 14));
-
-    // Recover squash & stretch
     this.squashY = THREE.MathUtils.lerp(this.squashY, 1, Math.min(1, dt * 10));
     this.squashXZ = THREE.MathUtils.lerp(this.squashXZ, 1, Math.min(1, dt * 10));
 
-    // Gentle stumble wobble decay
-    if (this.stumbleTimer > 0) {
-      this.stumbleTimer = Math.max(0, this.stumbleTimer - dt);
-    }
+    if (this.stumbleTimer > 0) this.stumbleTimer = Math.max(0, this.stumbleTimer - dt);
     const stumbleWobble = this.stumbleTimer > 0 ? Math.sin(this.elapsed * 32) * (this.stumbleTimer / 0.65) * 0.26 : 0;
 
     this.player.root.position.set(this.playerX, 0, 0);
@@ -880,18 +981,14 @@ export class CardioRunnerGame {
     const stride = this.elapsed * strideFreq;
     const runBounce = this.isJumping ? 0 : Math.abs(Math.sin(stride)) * 0.18 * (1 - this.squatBlend * 0.8);
 
-    // Clear exaggerated Squat drop (hips lower smoothly, knees bend!)
     this.player.rig.position.y = this.playerY + runBounce - this.squatBlend * 0.42;
-
     const finalScaleY = this.squashY * (1 - this.squatBlend * 0.24);
     const finalScaleXZ = this.squashXZ * (1 + this.squatBlend * 0.15);
     this.player.rig.scale.set(finalScaleXZ, finalScaleY, finalScaleXZ);
 
-    // Crisp lane switch tilt + stumble wobble + squat forward lean
     this.player.rig.rotation.z = THREE.MathUtils.clamp(-vx * 0.036, -0.3, 0.3) + stumbleWobble;
     this.player.rig.rotation.x = this.squatBlend * 0.38 + (this.isJumping ? -0.14 : 0.07);
 
-    // Articulated knees & legs (exaggerated bent-knee squat vs bouncy stride)
     if (this.squatBlend > 0.08) {
       const sq = this.squatBlend;
       const swing = Math.sin(stride) * 0.55 * (1 - sq);
@@ -924,13 +1021,10 @@ export class CardioRunnerGame {
       this.player.rightArm.rotation.z = -0.2;
     }
 
-    // Springy Bunny Ear Physics (trails smoothly with stride, jumps, squats & lane switches!)
     const targetEarL = 0.22 + this.squatBlend * 0.58 + Math.sin(stride * 2) * 0.14;
     const targetEarR = 0.22 + this.squatBlend * 0.58 + Math.cos(stride * 2) * 0.14;
-    const k = 115;
-    const damp = 12;
-    this.earVelL += ((targetEarL - this.earAngleL) * k - this.earVelL * damp) * dt;
-    this.earVelR += ((targetEarR - this.earAngleR) * k - this.earVelR * damp) * dt;
+    this.earVelL += ((targetEarL - this.earAngleL) * 115 - this.earVelL * 12) * dt;
+    this.earVelR += ((targetEarR - this.earAngleR) * 115 - this.earVelR * 12) * dt;
     this.earAngleL += this.earVelL * dt;
     this.earAngleR += this.earVelR * dt;
 
@@ -939,14 +1033,11 @@ export class CardioRunnerGame {
     const earSway = THREE.MathUtils.clamp(vx * 0.024, -0.22, 0.22);
     this.player.leftEar.rotation.z = 0.18 + earSway;
     this.player.rightEar.rotation.z = -0.18 + earSway;
-
-    // Back ribbon subtle trail flutter
     this.player.backBow.rotation.x = 0.12 + this.squatBlend * 0.32 + Math.sin(stride * 2) * 0.1;
 
-    // Contact shadow scale
     const shadowScale = Math.max(0.45, 1 - this.playerY * 0.16);
     this.player.shadow.scale.setScalar(shadowScale);
-    this.player.shadow.material.opacity = 0.24 * shadowScale;
+    this.player.shadow.material.opacity = 0.22 * shadowScale;
 
     if (this.invincibleTimer > 0) {
       this.invincibleTimer -= dt;
@@ -963,19 +1054,12 @@ export class CardioRunnerGame {
       }
     }
 
-    // Smooth camera follow + boost zoom + soft stumble shake
     if (this.hitShake > 0) this.hitShake = Math.max(0, this.hitShake - dt * 3.5);
     const shakeX = Math.sin(this.elapsed * 45) * this.hitShake * 0.16;
     const shakeY = Math.cos(this.elapsed * 38) * this.hitShake * 0.1;
-    const camTargetX = this.playerX * 0.36 + shakeX;
-    const camTargetY = 4.25 + this.playerY * 0.18 + shakeY;
-    this.camera.position.x = THREE.MathUtils.lerp(this.camera.position.x, camTargetX, Math.min(1, dt * 6));
-    this.camera.position.y = THREE.MathUtils.lerp(this.camera.position.y, camTargetY, Math.min(1, dt * 6));
-    this.camera.position.z = THREE.MathUtils.lerp(
-      this.camera.position.z,
-      this._isPortrait ? 9.6 : 8.2,
-      Math.min(1, dt * 6)
-    );
+    this.camera.position.x = THREE.MathUtils.lerp(this.camera.position.x, this.playerX * 0.36 + shakeX, Math.min(1, dt * 6));
+    this.camera.position.y = THREE.MathUtils.lerp(this.camera.position.y, 4.25 + this.playerY * 0.18 + shakeY, Math.min(1, dt * 6));
+    this.camera.position.z = THREE.MathUtils.lerp(this.camera.position.z, this._isPortrait ? 9.6 : 8.2, Math.min(1, dt * 6));
 
     const baseFov = this._isPortrait ? 66 : 54;
     const targetFov = baseFov + (this.boostTimer > 0 ? 6 : 0);
@@ -991,7 +1075,6 @@ export class CardioRunnerGame {
     this.runElapsed += dt;
     this.distance += worldSpeed * dt;
     this.score += worldSpeed * dt * (this.boostTimer > 0 ? 2.4 : 1.1);
-
     if (this.niceJobTimer > 0) this.niceJobTimer -= dt;
 
     if (mode.durationSec > 0 && this.runElapsed >= mode.durationSec) {
@@ -1035,12 +1118,10 @@ export class CardioRunnerGame {
       }
 
       if (!obs.hit && obs.z > -0.82 && obs.z < 0.78) {
-        const inLane = obs.lanes.includes(this.playerLane);
-        if (inLane) {
+        if (obs.lanes.includes(this.playerLane)) {
           let safe = false;
           if (obs.type === 'jump' && this.playerY > 0.72) safe = true;
           if (obs.type === 'squat' && (this.isSquatting || this.squatBlend > 0.42)) safe = true;
-
           if (!safe && this.invincibleTimer <= 0) {
             obs.hit = true;
             this._handleObstacleHit();
@@ -1053,9 +1134,7 @@ export class CardioRunnerGame {
         this.combo += 1;
         this.maxCombo = Math.max(this.maxCombo, this.combo);
         this.score += 30 + Math.min(this.combo, 20) * 5;
-        if (this.combo % 4 === 0) {
-          this.niceJobTimer = 0.75;
-        }
+        if (this.combo % 4 === 0) this.niceJobTimer = 0.75;
         if (this.combo === 6 || this.combo === 12 || this.combo === 20) {
           this.callbacks.onCoachEvent?.('combo');
         }
@@ -1067,7 +1146,6 @@ export class CardioRunnerGame {
       }
     }
 
-    // 100% English 2-meter action cue banner
     if (upcomingCue) {
       if (upcomingCue.type === 'jump') {
         this._setCue(this.lowImpact ? 'HANDS UP! ✨' : 'JUMP! ✨', 'jump');
@@ -1121,17 +1199,17 @@ export class CardioRunnerGame {
       this.strawberries += 1;
       this.score += 50 * mult;
       this.stamina = Math.min(100, this.stamina + 8);
-      this.particles.emitCollectBurst(col.mesh.position, '#F25E7C');
+      this.particles.emitCollectBurst(col.mesh.position, '#E61C4D');
       this.callbacks.onSoundEvent?.('strawberry');
     } else if (col.type === 'heart') {
       this.score += 90 * mult;
       this.stamina = Math.min(100, this.stamina + 16);
-      this.particles.emitCollectBurst(col.mesh.position, '#FF82AC');
+      this.particles.emitCollectBurst(col.mesh.position, '#FF6F9F');
       this.callbacks.onSoundEvent?.('sparkle');
     } else if (col.type === 'ribbon') {
       this.score += 80 * mult;
       this.stamina = Math.min(100, this.stamina + 12);
-      this.particles.emitCollectBurst(col.mesh.position, '#F58BB2');
+      this.particles.emitCollectBurst(col.mesh.position, '#FF9CC2');
       this.callbacks.onSoundEvent?.('sparkle');
     } else {
       this.score += 120 * mult;
@@ -1219,7 +1297,7 @@ export class CardioRunnerGame {
     this._isPortrait = h > w;
     this.camera.aspect = w / h;
     if (this.state === 'menu') {
-      this.camera.fov = this._isPortrait ? 56 : 48;
+      this.camera.fov = this._isPortrait ? 50 : 42;
     } else {
       this.camera.fov = this._isPortrait ? 66 : 54;
     }
