@@ -383,7 +383,6 @@ export class CardioRunnerGame {
       this.introIsland.userData.underGlow.intensity = m.glow;
     }
     this.assets.flowUniforms.uGlow.value = m.wfGlow;
-    this.assets.gateUniforms.uGlow.value = m.neon * 0.65;
   }
 
   _initIntroOrbit() {
@@ -652,7 +651,7 @@ export class CardioRunnerGame {
     this.patternIndex += 1;
 
     if (roll < 0.34) {
-      const variants = ['cloud', 'cakeFence', 'flowerMound'];
+      const variants = ['hurdle', 'pilates', 'cloud'];
       const variant = variants[this.patternIndex % variants.length];
       const fullWidth = Math.random() < 0.72;
 
@@ -674,7 +673,7 @@ export class CardioRunnerGame {
         this._spawnCollectibleArc(openLane, spawnZ, 'heart');
       }
     } else if (roll < 0.66) {
-      const variants = ['rainbowGate', 'ribbonGate', 'pearlRing'];
+      const variants = ['ribbonGate', 'rainbowGate', 'pearlRing'];
       const variant = variants[this.patternIndex % variants.length];
       const mesh = this.assets.createSquatObstacle(variant, 3);
       mesh.position.set(0, 0, spawnZ);
@@ -685,7 +684,7 @@ export class CardioRunnerGame {
         this._spawnCollectible(lane, 0.52, spawnZ + i * 2.2, i === 0 ? 'ribbon' : 'strawberry');
       }
     } else {
-      const variants = ['cottage', 'photobooth', 'carouselPillar'];
+      const variants = ['smoothie', 'stopwatch', 'dumbbellTower'];
       const safeLane = Math.floor(Math.random() * 3);
       const blockCount = Math.random() < 0.65 ? 2 : 1;
       const blockedLanes = [0, 1, 2].filter((l) => l !== safeLane);
@@ -759,7 +758,6 @@ export class CardioRunnerGame {
 
     this._stepMoodLerp(dt);
     this.assets.flowUniforms.uTime.value = this.elapsed;
-    this.assets.gateUniforms.uTime.value = this.elapsed;
 
     const paused = this.state === 'paused';
     const worldSpeed = paused ? 0 : this._getCurrentSpeed();
@@ -784,16 +782,33 @@ export class CardioRunnerGame {
 
   _updateIntroIsland(dt) {
     const t = this.elapsed;
-    const bob = Math.sin(t * 0.65) * 0.25;
+    const bob = Math.sin(t * 0.65) * 0.24;
     this.introIsland.position.y = bob;
     this.introIsland.rotation.z = Math.sin(t * 0.4) * 0.012;
 
     const d = this.introIsland.userData;
-    if (d.carouselSpinner) d.carouselSpinner.rotation.y += dt * 0.5;
-    if (d.carouselRiders) {
-      d.carouselRiders.forEach((r, i) => {
-        r.position.y = 1.0 + Math.sin(t * 2.4 + i * 1.05) * 0.2;
-      });
+    // Bouncy Pilates ball squash-and-stretch on the yoga mat!
+    if (d.pilatesBall) {
+      const b = Math.abs(Math.sin(t * 2.8));
+      d.pilatesBall.position.y = 0.56 + b * 0.22;
+      d.pilatesBall.scale.set(1 + (1 - b) * 0.08, 0.94 + b * 0.1, 1 + (1 - b) * 0.08);
+    }
+    // Spinning golden Cardio Trophy on the winner podium!
+    if (d.trophy) {
+      d.trophy.rotation.y += dt * 1.1;
+      d.trophy.position.y = 1.02 + Math.sin(t * 2.2) * 0.06;
+    }
+    // Gentle happy wiggle of the giant Strawberry Smoothie Cup on Juice Bar roof!
+    if (d.smoothieCup) {
+      d.smoothieCup.rotation.z = Math.sin(t * 1.8) * 0.05;
+      d.smoothieCup.rotation.y = Math.sin(t * 0.8) * 0.2;
+    }
+    // Pulsing heart-rate monitor on treadmill
+    if (d.heartScreen) {
+      d.heartScreen.material.emissiveIntensity = 0.35 + Math.abs(Math.sin(t * 3.5)) * 0.45;
+    }
+    if (d.archBow) {
+      d.archBow.rotation.z = Math.sin(t * 1.6) * 0.06;
     }
     if (d.chains) {
       d.chains.forEach((c) => {
@@ -815,14 +830,6 @@ export class CardioRunnerGame {
       d.balloon.rotation.y = Math.sin(t * 0.45) * 0.35;
       d.balloon.rotation.z = Math.sin(t * 0.7) * 0.06;
     }
-    if (d.flagHeart) d.flagHeart.rotation.y += dt * 2.0;
-    if (d.chimneyHeart) {
-      d.chimneyHeart.rotation.y += dt * 1.3;
-      d.chimneyHeart.position.y = 3.98 + Math.sin(t * 2) * 0.06;
-    }
-    if (d.heartGateObj) {
-      d.heartGateObj.position.y = 1.62 + Math.sin(t * 1.6) * 0.05;
-    }
 
     for (const c of this.introSkyClouds) {
       const u = c.userData;
@@ -830,31 +837,30 @@ export class CardioRunnerGame {
       c.position.set(Math.cos(u.a) * u.r, u.y + Math.sin(t * 0.35 + u.r) * 0.35, Math.sin(u.a) * u.r);
     }
 
-    // Waving 3D Bunny-Hoodie Figurine standing on the stepping stone in front of the Hangout House!
-    const bouncePhase = t * 5.2;
-    const hop = Math.abs(Math.sin(bouncePhase)) * 0.13;
-    this.player.root.position.set(0.05, bob + 0.35, 1.55);
+    // Energetic Cardio Warm-Up Bounce & Cheerful Wave right under the "♡ CARDIO ♡" Start Archway!
+    const bouncePhase = t * 5.6;
+    const hop = Math.abs(Math.sin(bouncePhase)) * 0.15;
+    this.player.root.position.set(0, bob + 0.33, 2.35);
     this.player.root.rotation.y = Math.PI + Math.sin(t * 0.9) * 0.14;
     this.player.rig.position.y = hop;
-    const sqY = 1 + Math.sin(bouncePhase * 2) * 0.035;
-    const sqXZ = 1 - Math.sin(bouncePhase * 2) * 0.02;
+    const sqY = 1 + Math.sin(bouncePhase * 2) * 0.04;
+    const sqXZ = 1 - Math.sin(bouncePhase * 2) * 0.025;
     this.player.rig.scale.set(sqXZ, sqY, sqXZ);
-    this.player.rig.rotation.set(0, 0, Math.sin(t * 2.6) * 0.05);
+    this.player.rig.rotation.set(0, 0, Math.sin(t * 2.8) * 0.055);
 
-    this.player.rightArm.rotation.z = -2.35 + Math.sin(t * 7.5) * 0.35;
+    this.player.rightArm.rotation.z = -2.35 + Math.sin(t * 7.8) * 0.36;
     this.player.rightArm.rotation.x = -0.25;
-    this.player.leftArm.rotation.z = 0.22 + Math.sin(t * 3.2) * 0.08;
+    this.player.leftArm.rotation.z = 0.24 + Math.sin(t * 3.4) * 0.1;
     this.player.leftArm.rotation.x = 0.1;
-    this.player.leftLeg.rotation.x = Math.sin(bouncePhase) * 0.12;
-    this.player.rightLeg.rotation.x = -Math.sin(bouncePhase) * 0.12;
-    this.player.leftKnee.rotation.x = 0;
-    this.player.rightKnee.rotation.x = 0;
-    this.player.leftEar.rotation.x = 0.08 + Math.sin(bouncePhase - 0.5) * 0.15;
-    this.player.rightEar.rotation.x = 0.08 + Math.sin(bouncePhase - 0.7) * 0.15;
+    this.player.leftLeg.rotation.x = Math.sin(bouncePhase) * 0.16;
+    this.player.rightLeg.rotation.x = -Math.sin(bouncePhase) * 0.16;
+    this.player.leftKnee.rotation.x = Math.max(0, -Math.sin(bouncePhase)) * 0.25;
+    this.player.rightKnee.rotation.x = Math.max(0, Math.sin(bouncePhase)) * 0.25;
+    this.player.leftEar.rotation.x = 0.08 + Math.sin(bouncePhase - 0.5) * 0.16;
+    this.player.rightEar.rotation.x = 0.08 + Math.sin(bouncePhase - 0.7) * 0.16;
     this.player.leftEar.rotation.z = 0.18;
     this.player.rightEar.rotation.z = -0.18;
 
-    // Smooth interactive orbit matching hangout.html framing
     if (!this.isDraggingIsland) {
       const autoSway = Math.sin(t * 0.28) * 0.24;
       this.introYaw = THREE.MathUtils.lerp(this.introYaw, this.introTargetYaw + autoSway, dt * 3.2);
@@ -869,7 +875,7 @@ export class CardioRunnerGame {
     const camZ = Math.cos(this.introYaw) * Math.cos(this.introPitch) * radius;
 
     this.camera.position.set(camX, camY, camZ);
-    this.camera.lookAt(0, 0.55 + bob * 0.25, 0);
+    this.camera.lookAt(0, 0.55 + bob * 0.25, 0.2);
   }
 
   _updateCinematicTransition(dt) {
@@ -893,13 +899,13 @@ export class CardioRunnerGame {
     this.runnerWorldGroup.position.y = THREE.MathUtils.lerp(-4.5, 0, e);
 
     this.player.root.position.set(
-      THREE.MathUtils.lerp(0.05, 0, e),
-      THREE.MathUtils.lerp(0.35, 0, e),
-      THREE.MathUtils.lerp(1.55, 0, e)
+      0,
+      THREE.MathUtils.lerp(0.33, 0, e),
+      THREE.MathUtils.lerp(2.35, 0, e)
     );
     this.player.root.rotation.y = THREE.MathUtils.lerp(Math.PI, 0, e);
     this.player.rightArm.rotation.z = THREE.MathUtils.lerp(-2.35, -0.18, e);
-    this.player.leftArm.rotation.z = THREE.MathUtils.lerp(0.22, 0.18, e);
+    this.player.leftArm.rotation.z = THREE.MathUtils.lerp(0.24, 0.18, e);
 
     this._updateScenery(dt, 4.5 * e);
 
@@ -925,7 +931,11 @@ export class CardioRunnerGame {
     for (const isl of this.sideIslands) {
       isl.position.z += islandSpeed * dt;
       isl.position.y = isl.userData.baseY + Math.sin(this.elapsed * 0.9 + isl.userData.bobPhase) * 0.45;
-      if (isl.userData.spinner) isl.userData.spinner.rotation.y += dt * 0.9;
+      if (isl.userData.spinner) isl.userData.spinner.rotation.y += dt * 1.1;
+      if (isl.userData.bouncer) {
+        const b = Math.abs(Math.sin(this.elapsed * 2.8 + isl.userData.bobPhase));
+        isl.userData.bouncer.position.y = 0.56 + b * 0.22;
+      }
       if (isl.position.z > 18) isl.position.z -= 115;
     }
 
