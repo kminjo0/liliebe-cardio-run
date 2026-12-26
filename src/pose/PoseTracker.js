@@ -4,12 +4,11 @@ const WASM_URL = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/w
 const MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-// Upper-body + torso skeleton connections for half-body iPad framing
 const UPPER_CONNECTIONS = [
-  [11, 12], // shoulders
-  [11, 13], [13, 15], // left arm
-  [12, 14], [14, 16], // right arm
-  [11, 23], [12, 24], [23, 24], // torso
+  [11, 12],
+  [11, 13], [13, 15],
+  [12, 14], [14, 16],
+  [11, 23], [12, 24], [23, 24],
 ];
 
 const KEY_JOINTS = [0, 11, 12, 13, 14, 15, 16, 23, 24];
@@ -28,18 +27,14 @@ export class PoseTracker {
     this.delegate = 'GPU';
     this.lastInferenceMs = 0;
     this.lastVideoTime = -1;
-    this.inferenceIntervalMs = 44; // ~22-23 FPS to keep iPad cool while 3D runs 60 FPS
+    this.inferenceIntervalMs = 44;
     this._rafId = null;
     this.handsUpActive = false;
   }
 
-  /**
-   * Initialize iPadOS Safari front camera + MediaPipe PoseLandmarker Lite (GPU -> CPU fallback)
-   */
   async init() {
-    this.callbacks.onStatus?.('Meminta izin kamera depan...');
+    this.callbacks.onStatus?.('Requesting front camera access...');
 
-    // Enforce Safari inline autoplay attributes via JS as well as HTML
     this.video.playsInline = true;
     this.video.muted = true;
     this.video.autoplay = true;
@@ -49,10 +44,9 @@ export class PoseTracker {
     this.video.setAttribute('autoplay', '');
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error('Kamera tidak tersedia di browser ini (pastikan membuka via HTTPS).');
+      throw new Error('Front camera is unavailable in this browser (please open over HTTPS).');
     }
 
-    // Light 640x480 @ 30fps keeps iPad cool during long cardio sessions
     this.stream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: 'user' },
@@ -64,7 +58,7 @@ export class PoseTracker {
     });
 
     this.video.srcObject = this.stream;
-    await new Promise((resolve, reject) => {
+    await new Promise((resolve) => {
       const onLoaded = () => {
         this.video.removeEventListener('loadedmetadata', onLoaded);
         resolve();
@@ -75,22 +69,18 @@ export class PoseTracker {
 
     await this.video.play();
 
-    // Sync PiP overlay canvas resolution
     if (this.overlay) {
       this.overlay.width = this.video.videoWidth || 320;
       this.overlay.height = this.video.videoHeight || 240;
     }
 
-    this.callbacks.onStatus?.('Memuat AI Body Tracking (Lite)...');
+    this.callbacks.onStatus?.('Loading AI Body Tracking (Lite)...');
 
     const vision = await FilesetResolver.forVisionTasks(WASM_URL);
 
     try {
       this.landmarker = await PoseLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath: MODEL_URL,
-          delegate: 'GPU',
-        },
+        baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' },
         runningMode: 'VIDEO',
         numPoses: 1,
         minPoseDetectionConfidence: 0.45,
@@ -101,10 +91,7 @@ export class PoseTracker {
     } catch (gpuErr) {
       console.warn('GPU delegate unavailable, falling back to CPU:', gpuErr);
       this.landmarker = await PoseLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath: MODEL_URL,
-          delegate: 'CPU',
-        },
+        baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' },
         runningMode: 'VIDEO',
         numPoses: 1,
         minPoseDetectionConfidence: 0.45,
@@ -115,7 +102,7 @@ export class PoseTracker {
     }
 
     this.ready = true;
-    this.callbacks.onStatus?.(`Body tracking siap (${this.delegate}) ♡`);
+    this.callbacks.onStatus?.(`Body tracking ready (${this.delegate}) ♡`);
     this.start();
   }
 
@@ -138,9 +125,7 @@ export class PoseTracker {
         const landmarks = result?.landmarks?.[0] || null;
         this._drawSkeleton(landmarks);
         this.callbacks.onPose?.(landmarks, now);
-      } catch (err) {
-        // Keep loop resilient across transient frame hiccups
-      }
+      } catch (_) {}
     };
     this._rafId = requestAnimationFrame(loop);
   }
@@ -157,7 +142,6 @@ export class PoseTracker {
 
     if (!landmarks) return;
 
-    // Soft pastel skeleton lines (canvas shares scaleX(-1) mirror with video)
     this.ctx.lineCap = 'round';
     this.ctx.lineWidth = 3.5;
     this.ctx.strokeStyle = this.handsUpActive ? '#A7D78C' : 'rgba(255, 253, 251, 0.9)';
@@ -173,7 +157,6 @@ export class PoseTracker {
       this.ctx.stroke();
     }
 
-    // Glowing pastel dots on key upper-body joints
     for (const idx of KEY_JOINTS) {
       const lm = landmarks[idx];
       if (!lm || (lm.visibility ?? 1) < 0.35) continue;
@@ -184,11 +167,11 @@ export class PoseTracker {
       this.ctx.fillStyle = this.handsUpActive && isWrist
         ? '#A7D78C'
         : isWrist
-          ? '#FFE17D'
+          ? '#FFE07A'
           : '#FF8AB4';
       this.ctx.fill();
-      this.ctx.lineWidth = 1.8;
-      this.ctx.strokeStyle = '#522330';
+      this.ctx.lineWidth = 1.6;
+      this.ctx.strokeStyle = '#7A4558';
       this.ctx.stroke();
     }
   }

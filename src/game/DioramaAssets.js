@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { LANE_X, SEGMENT_LENGTH, TRACK_WIDTH } from './themes.js';
 
-// Shared soft-clay / satin pastel materials for optimal iPad GPU performance
+/**
+ * Soft matte/satin vinyl-clay pastel material palette (Sanrio / Animal Crossing feel).
+ * Avoids harsh plastic specular glare (roughness 0.72-0.88 on clay surfaces).
+ */
 export function createPalette() {
-  const clay = (hex, roughness = 0.74, metalness = 0.02, emissive = '#000000', emissiveIntensity = 0) =>
+  const clay = (hex, roughness = 0.82, metalness = 0.01, emissive = '#000000', emissiveIntensity = 0) =>
     new THREE.MeshStandardMaterial({
       color: hex,
       roughness,
@@ -12,7 +15,7 @@ export function createPalette() {
       emissiveIntensity,
     });
 
-  const satin = (hex, roughness = 0.34, metalness = 0.06, emissive = '#000000', emissiveIntensity = 0) =>
+  const satin = (hex, roughness = 0.52, metalness = 0.03, emissive = '#000000', emissiveIntensity = 0) =>
     new THREE.MeshStandardMaterial({
       color: hex,
       roughness,
@@ -22,56 +25,64 @@ export function createPalette() {
     });
 
   return {
-    grassMain: clay('#A7D78C', 0.82),
-    grassStripe: clay('#B7DB8E', 0.82),
-    grassDark: clay('#95CB79', 0.82),
-    biscuit: clay('#C99E76', 0.78),
-    biscuitLight: clay('#DFBA93', 0.76),
-    lavenderIcing: satin('#C69EE0', 0.35, 0.04, '#A475C8', 0.08),
-    strawberryIcing: satin('#F696B8', 0.32, 0.04, '#E8739C', 0.08),
-    cream: clay('#FFF5EB', 0.84),
-    creamBright: clay('#FFFDFB', 0.78),
-    berryDark: clay('#522330', 0.48),
-    berryRose: satin('#D9738E', 0.42),
-    strawberryRed: satin('#F25C7A', 0.24, 0.05, '#D43E60', 0.12),
-    pinkGloss: satin('#FF7EA8', 0.22, 0.08, '#F26493', 0.14),
-    ribbonPink: satin('#F58BB2', 0.36, 0.05, '#E26C98', 0.08),
-    blush: clay('#FF9EBC', 0.8),
-    skinCream: clay('#FFF0E6', 0.76),
-    dressPink: clay('#FFD3E4', 0.76),
-    mintRoof: clay('#9AE0C4', 0.72),
-    strawberryRoof: clay('#F69BB9', 0.72),
-    peachPastel: clay('#FBC197', 0.74),
-    lavenderSoft: clay('#DFB8F2', 0.72),
-    butterYellow: satin('#FFE17D', 0.32, 0.08, '#F2C550', 0.15),
-    photoboothRed: satin('#DE4F64', 0.36, 0.06),
+    grassMain: clay('#A9D98F', 0.86),
+    grassStripe: clay('#B8E09C', 0.86),
+    grassDark: clay('#92C978', 0.86),
+    biscuit: clay('#CE9F79', 0.84),
+    biscuitLight: clay('#E3BF9A', 0.82),
+    rockEarth: clay('#C89572', 0.88),
+    rockEarthSoft: clay('#DFB899', 0.86),
+    lavenderIcing: satin('#C69EE0', 0.56, 0.02, '#A475C8', 0.06),
+    strawberryIcing: satin('#F696B8', 0.52, 0.02, '#E8739C', 0.06),
+    cream: clay('#FFF5EB', 0.86),
+    creamBright: clay('#FFFDFB', 0.82),
+    berryDark: clay('#5A3140', 0.58),
+    berryRose: clay('#D9738E', 0.72),
+    hoodiePink: clay('#F7A4C4', 0.8),
+    hoodiePinkDeep: clay('#E986AC', 0.78),
+    earInnerCream: clay('#FFF6F2', 0.84),
+    dressPink: clay('#FFCFE2', 0.82),
+    dressRuffle: clay('#FFF7FA', 0.84),
+    sneakerPink: clay('#F38BB0', 0.74),
+    strawberryRed: satin('#F25E7C', 0.44, 0.03, '#D43E60', 0.1),
+    pinkGloss: satin('#FF82AC', 0.44, 0.04, '#F26493', 0.1),
+    ribbonPink: clay('#F58BB2', 0.72, 0.02, '#E26C98', 0.05),
+    blush: clay('#FF9EBC', 0.88),
+    skinCream: clay('#FFF0E6', 0.82),
+    hairStrawberry: clay('#F295B5', 0.8),
+    mintRoof: clay('#9CE2C6', 0.78),
+    strawberryRoof: clay('#F69BB9', 0.78),
+    peachPastel: clay('#FBC197', 0.8),
+    lavenderSoft: clay('#DFB8F2', 0.8),
+    butterYellow: satin('#FFE17D', 0.46, 0.04, '#F2C550', 0.12),
+    photoboothRed: clay('#DF5469', 0.62, 0.03),
     windowGlow: new THREE.MeshStandardMaterial({
       color: '#FFF4C7',
       emissive: '#FFE18A',
-      emissiveIntensity: 0.65,
-      roughness: 0.35,
+      emissiveIntensity: 0.72,
+      roughness: 0.45,
     }),
     chrome: new THREE.MeshStandardMaterial({
       color: '#F3EEFA',
-      metalness: 0.86,
-      roughness: 0.16,
+      metalness: 0.76,
+      roughness: 0.24,
       emissive: '#D8BFEF',
       emissiveIntensity: 0.18,
     }),
     pearl: new THREE.MeshStandardMaterial({
       color: '#FFF9FC',
-      metalness: 0.25,
-      roughness: 0.18,
+      metalness: 0.18,
+      roughness: 0.3,
       emissive: '#FFEAF5',
-      emissiveIntensity: 0.22,
+      emissiveIntensity: 0.2,
     }),
     rainbow: [
-      satin('#FF99B6', 0.4, 0.04, '#FF7EA4', 0.12),
-      satin('#FFC496', 0.4, 0.04, '#FFB074', 0.1),
-      satin('#FFF099', 0.4, 0.04, '#FFE566', 0.1),
-      satin('#A9E5B5', 0.4, 0.04, '#8CD89C', 0.1),
-      satin('#B4D4FF', 0.4, 0.04, '#92BFFF', 0.1),
-      satin('#D7B2F5', 0.4, 0.04, '#C291EC', 0.12),
+      satin('#FF99B6', 0.5, 0.02, '#FF7EA4', 0.12),
+      satin('#FFC496', 0.5, 0.02, '#FFB074', 0.1),
+      satin('#FFF099', 0.5, 0.02, '#FFE566', 0.1),
+      satin('#A9E5B5', 0.5, 0.02, '#8CD89C', 0.1),
+      satin('#B4D4FF', 0.5, 0.02, '#92BFFF', 0.1),
+      satin('#D7B2F5', 0.5, 0.02, '#C291EC', 0.12),
     ],
     shadowBlob: new THREE.MeshBasicMaterial({
       color: '#6E4662',
@@ -82,7 +93,6 @@ export function createPalette() {
   };
 }
 
-// Reusable Heart Shape
 function makeHeartGeometry(scale = 1, depth = 0.26) {
   const s = new THREE.Shape();
   s.moveTo(0, 0.25);
@@ -103,7 +113,6 @@ function makeHeartGeometry(scale = 1, depth = 0.26) {
   return geo;
 }
 
-// Reusable 5-Point Star Geometry
 function makeStarGeometry(outerR = 0.45, innerR = 0.21, depth = 0.14) {
   const shape = new THREE.Shape();
   const points = 5;
@@ -137,176 +146,355 @@ export class DioramaAssets {
       starGeo: makeStarGeometry(0.42, 0.2, 0.12),
       miniStarGeo: makeStarGeometry(0.24, 0.11, 0.07),
       sphereLow: new THREE.SphereGeometry(1, 14, 12),
-      sphereMed: new THREE.SphereGeometry(1, 18, 14),
+      sphereMed: new THREE.SphereGeometry(1, 20, 16),
+      sphereHi: new THREE.SphereGeometry(1, 26, 20),
       cylLow: new THREE.CylinderGeometry(1, 1, 1, 12),
     };
   }
 
   /**
-   * Cute chunky chibi Liliebe bunny-doll character with articulated limbs & squash-stretch rig
+   * Redesigned 3D Vinyl/Clay Bunny-Hoodie Chibi Character matching the 2D Liliebe mascot:
+   * - Soft pastel pink bunny-ear hoodie with tall rounded bunny ears + cream inner ears
+   * - Layered ruffled pink-and-cream dress with puffy sleeves
+   * - Mini 3D strawberry backpack + pink coquette ribbon bow on her back
+   * - Chunky pastel sneakers + cute face visible during the 3D floating island intro
    */
   createPlayerCharacter() {
     const root = new THREE.Group();
     const rig = new THREE.Group();
     root.add(rig);
 
-    // Soft contact shadow blob on grass
+    // Soft contact shadow blob
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.72, 20),
+      new THREE.CircleGeometry(0.78, 22),
       this.pal.shadowBlob
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.03;
     root.add(shadow);
 
-    // Legs (with chunky pastel boots)
+    // --- Legs with socks & chunky rounded pastel sneakers ---
     const makeLeg = (side) => {
-      const pivot = new THREE.Group();
-      pivot.position.set(side * 0.22, 0.44, 0);
-      const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.2, 6, 10), this.pal.creamBright);
-      leg.position.y = -0.14;
-      pivot.add(leg);
-      const shoe = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), this.pal.berryRose);
-      shoe.scale.set(1.0, 0.72, 1.32);
-      shoe.position.set(0, -0.32, 0.04);
-      pivot.add(shoe);
-      return pivot;
+      const hipPivot = new THREE.Group();
+      hipPivot.position.set(side * 0.2, 0.54, 0);
+
+      const thigh = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.115, 0.15, 8, 12),
+        this.pal.skinCream
+      );
+      thigh.position.y = -0.1;
+      hipPivot.add(thigh);
+
+      const kneePivot = new THREE.Group();
+      kneePivot.position.y = -0.2;
+      hipPivot.add(kneePivot);
+
+      const sock = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.11, 0.13, 8, 12),
+        this.pal.creamBright
+      );
+      sock.position.y = -0.09;
+      kneePivot.add(sock);
+
+      // Cute ruffled sock cuff
+      const sockCuff = new THREE.Mesh(
+        new THREE.TorusGeometry(0.115, 0.032, 8, 16),
+        this.pal.dressRuffle
+      );
+      sockCuff.rotation.x = Math.PI / 2;
+      sockCuff.position.y = -0.01;
+      kneePivot.add(sockCuff);
+
+      // Chunky rounded pastel sneaker
+      const sneakerGroup = new THREE.Group();
+      sneakerGroup.position.set(0, -0.24, -0.04);
+
+      const upper = new THREE.Mesh(this.shared.sphereMed, this.pal.sneakerPink);
+      upper.scale.set(0.16, 0.12, 0.22);
+      sneakerGroup.add(upper);
+
+      const sole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.165, 0.175, 0.07, 14),
+        this.pal.creamBright
+      );
+      sole.scale.set(1.0, 1.0, 1.32);
+      sole.position.y = -0.075;
+      sneakerGroup.add(sole);
+
+      const toeCap = new THREE.Mesh(this.shared.sphereLow, this.pal.creamBright);
+      toeCap.scale.set(0.125, 0.085, 0.11);
+      toeCap.position.set(0, -0.02, -0.15);
+      sneakerGroup.add(toeCap);
+
+      kneePivot.add(sneakerGroup);
+      return { hipPivot, kneePivot };
     };
 
-    const leftLeg = makeLeg(-1);
-    const rightLeg = makeLeg(1);
-    rig.add(leftLeg, rightLeg);
+    const leftLegObj = makeLeg(-1);
+    const rightLegObj = makeLeg(1);
+    rig.add(leftLegObj.hipPivot, rightLegObj.hipPivot);
 
-    // Plump Chibi Body / Pastel Dress
+    // --- Torso: Layered Ruffled Pink-and-Cream Dress + Hoodie Collar ---
     const torsoGroup = new THREE.Group();
-    torsoGroup.position.y = 0.76;
+    torsoGroup.position.y = 0.84;
     rig.add(torsoGroup);
 
-    const dress = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28, 0.48, 0.62, 16),
+    // Upper pastel pink hoodie bodice
+    const bodice = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.31, 0.39, 0.44, 20),
+      this.pal.hoodiePink
+    );
+    bodice.position.y = 0.12;
+    torsoGroup.add(bodice);
+
+    // Soft cream Peter Pan / hoodie collar ring
+    const collar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.33, 0.075, 10, 22),
+      this.pal.creamBright
+    );
+    collar.rotation.x = Math.PI / 2;
+    collar.position.y = 0.34;
+    torsoGroup.add(collar);
+
+    // Cute front mini ribbon on collar (visible during intro!)
+    const frontBow = this.createRibbonMesh(0.28);
+    frontBow.position.set(0, 0.29, -0.34);
+    frontBow.rotation.y = Math.PI;
+    torsoGroup.add(frontBow);
+
+    // Layered Ruffled Skirt (Top pink flare + scalloped cream ruffle tier)
+    const upperSkirt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36, 0.56, 0.34, 22),
       this.pal.dressPink
     );
-    dress.position.y = 0.04;
-    torsoGroup.add(dress);
+    upperSkirt.position.y = -0.15;
+    torsoGroup.add(upperSkirt);
 
-    // Cream scalloped apron hem puffs
-    for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2;
-      const puff = new THREE.Mesh(this.shared.sphereLow, this.pal.creamBright);
-      puff.scale.setScalar(0.11);
-      puff.position.set(Math.cos(angle) * 0.42, -0.24, Math.sin(angle) * 0.42);
+    const underSkirt = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.61, 0.16, 22),
+      this.pal.dressRuffle
+    );
+    underSkirt.position.y = -0.32;
+    torsoGroup.add(underSkirt);
+
+    // Soft scalloped cloud ruffles around skirt hem
+    const ruffleCount = 12;
+    for (let i = 0; i < ruffleCount; i++) {
+      const a = (i / ruffleCount) * Math.PI * 2;
+      const puff = new THREE.Mesh(this.shared.sphereLow, this.pal.dressRuffle);
+      puff.scale.set(0.135, 0.095, 0.135);
+      puff.position.set(Math.cos(a) * 0.54, -0.36, Math.sin(a) * 0.54);
       torsoGroup.add(puff);
     }
 
-    // Back coquette ribbon bow (super visible from behind in runner camera!)
-    const backBow = this.createRibbonMesh(0.42);
-    backBow.position.set(0, 0.06, 0.36);
-    torsoGroup.add(backBow);
+    // Waist ribbon band
+    const waistBand = new THREE.Mesh(
+      new THREE.TorusGeometry(0.38, 0.045, 8, 22),
+      this.pal.berryRose
+    );
+    waistBand.rotation.x = Math.PI / 2;
+    waistBand.position.y = -0.02;
+    torsoGroup.add(waistBand);
 
-    // Tiny angel/pastel plush backpack
-    const pack = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), this.pal.lavenderSoft);
-    pack.scale.set(1.05, 1.0, 0.65);
-    pack.position.set(0, 0.14, 0.28);
-    torsoGroup.add(pack);
+    // --- Adorable Back Focal Detail: Mini 3D Strawberry Backpack + Pink Ribbon Bow ---
+    const backpackGroup = new THREE.Group();
+    backpackGroup.position.set(0, 0.08, 0.37);
+    torsoGroup.add(backpackGroup);
 
-    // Arms
+    // Plump strawberry pack body
+    const packBody = new THREE.Mesh(this.shared.sphereMed, this.pal.strawberryRed);
+    packBody.scale.set(0.27, 0.31, 0.18);
+    backpackGroup.add(packBody);
+
+    // Cream zipper pocket trim & seeds on backpack
+    const pocket = new THREE.Mesh(this.shared.sphereLow, this.pal.dressRuffle);
+    pocket.scale.set(0.19, 0.13, 0.09);
+    pocket.position.set(0, -0.08, 0.12);
+    backpackGroup.add(pocket);
+
+    for (let s = 0; s < 5; s++) {
+      const sx = ((s % 3) - 1) * 0.11;
+      const sy = s < 3 ? 0.09 : 0.01;
+      const seed = new THREE.Mesh(this.shared.sphereLow, this.pal.butterYellow);
+      seed.scale.setScalar(0.026);
+      seed.position.set(sx, sy, 0.165);
+      backpackGroup.add(seed);
+    }
+
+    // Cute matcha leafy cap at top of strawberry backpack
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + 0.4;
+      const leaf = new THREE.Mesh(this.shared.sphereLow, this.pal.grassMain);
+      leaf.scale.set(0.12, 0.045, 0.07);
+      leaf.position.set(Math.cos(a) * 0.1, 0.28, Math.sin(a) * 0.08);
+      leaf.rotation.y = -a;
+      backpackGroup.add(leaf);
+    }
+
+    // Big signature pink coquette ribbon bow perched beneath the backpack!
+    const backBow = this.createRibbonMesh(0.48);
+    backBow.position.set(0, -0.22, 0.11);
+    backpackGroup.add(backBow);
+
+    // --- Puffy Sleeves & Rounded Arms ---
     const makeArm = (side) => {
-      const pivot = new THREE.Group();
-      pivot.position.set(side * 0.36, 0.22, 0);
-      const sleeve = new THREE.Mesh(this.shared.sphereLow, this.pal.creamBright);
-      sleeve.scale.setScalar(0.15);
-      pivot.add(sleeve);
-      const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.22, 6, 10), this.pal.skinCream);
-      arm.position.set(side * 0.05, -0.17, 0);
-      arm.rotation.z = side * 0.25;
-      pivot.add(arm);
-      return pivot;
+      const armPivot = new THREE.Group();
+      armPivot.position.set(side * 0.4, 0.24, 0);
+
+      const puffSleeve = new THREE.Mesh(this.shared.sphereMed, this.pal.hoodiePink);
+      puffSleeve.scale.set(0.17, 0.18, 0.17);
+      armPivot.add(puffSleeve);
+
+      const sleeveCuff = new THREE.Mesh(
+        new THREE.TorusGeometry(0.115, 0.035, 8, 14),
+        this.pal.creamBright
+      );
+      sleeveCuff.rotation.x = Math.PI / 2;
+      sleeveCuff.position.set(side * 0.04, -0.14, 0);
+      armPivot.add(sleeveCuff);
+
+      const forearm = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.09, 0.16, 8, 12),
+        this.pal.hoodiePink
+      );
+      forearm.position.set(side * 0.05, -0.22, 0);
+      forearm.rotation.z = side * 0.18;
+      armPivot.add(forearm);
+
+      const hand = new THREE.Mesh(this.shared.sphereLow, this.pal.skinCream);
+      hand.scale.setScalar(0.095);
+      hand.position.set(side * 0.08, -0.35, 0);
+      armPivot.add(hand);
+
+      return armPivot;
     };
 
     const leftArm = makeArm(-1);
     const rightArm = makeArm(1);
     torsoGroup.add(leftArm, rightArm);
 
-    // Chibi Head (oversized cute proportion!)
+    // --- Chibi Head in Soft Pastel Pink Bunny-Ear Hoodie ---
     const headGroup = new THREE.Group();
-    headGroup.position.set(0, 0.68, 0);
+    headGroup.position.set(0, 0.78, 0);
     torsoGroup.add(headGroup);
 
-    const head = new THREE.Mesh(this.shared.sphereMed, this.pal.skinCream);
-    head.scale.set(0.56, 0.52, 0.52);
-    headGroup.add(head);
+    // Inner chibi face sphere (facing -Z forward along track)
+    const face = new THREE.Mesh(this.shared.sphereHi, this.pal.skinCream);
+    face.scale.set(0.51, 0.48, 0.49);
+    face.position.set(0, -0.02, -0.05);
+    headGroup.add(face);
 
-    // Soft pastel strawberry-cream hair bob
-    const hair = new THREE.Mesh(this.shared.sphereMed, this.pal.strawberryIcing);
-    hair.scale.set(0.6, 0.54, 0.57);
-    hair.position.set(0, 0.07, 0.05);
-    headGroup.add(hair);
+    // Soft pastel strawberry bangs peeking under hood rim
+    const bangCenter = new THREE.Mesh(this.shared.sphereMed, this.pal.hairStrawberry);
+    bangCenter.scale.set(0.46, 0.22, 0.24);
+    bangCenter.position.set(0, 0.24, -0.34);
+    headGroup.add(bangCenter);
 
-    // Hair bangs / side tufts
-    const leftTuft = new THREE.Mesh(this.shared.sphereLow, this.pal.strawberryIcing);
-    leftTuft.scale.set(0.18, 0.24, 0.18);
-    leftTuft.position.set(-0.46, -0.1, -0.12);
-    const rightTuft = leftTuft.clone();
-    rightTuft.position.x = 0.46;
-    headGroup.add(leftTuft, rightTuft);
+    for (const side of [-1, 1]) {
+      const sideLock = new THREE.Mesh(this.shared.sphereLow, this.pal.hairStrawberry);
+      sideLock.scale.set(0.14, 0.24, 0.14);
+      sideLock.position.set(side * 0.41, -0.02, -0.26);
+      headGroup.add(sideLock);
+    }
 
-    // Face features (facing -Z forward, plus visible cheek glow on sides)
-    const eyeGeo = new THREE.SphereGeometry(0.065, 10, 10);
-    const leftEye = new THREE.Mesh(eyeGeo, this.pal.berryDark);
-    leftEye.position.set(-0.18, -0.02, -0.47);
-    const rightEye = leftEye.clone();
-    rightEye.position.x = 0.18;
-    headGroup.add(leftEye, rightEye);
+    // Soft Pastel Pink Bunny-Ear Hoodie Shell wrapping the head cleanly!
+    const hoodShell = new THREE.Mesh(this.shared.sphereHi, this.pal.hoodiePink);
+    hoodShell.scale.set(0.61, 0.58, 0.59);
+    hoodShell.position.set(0, 0.03, 0.08);
+    headGroup.add(hoodShell);
 
-    const blushL = new THREE.Mesh(this.shared.sphereLow, this.pal.blush);
-    blushL.scale.set(0.12, 0.07, 0.06);
-    blushL.position.set(-0.32, -0.1, -0.42);
-    const blushR = blushL.clone();
-    blushR.position.x = 0.32;
-    headGroup.add(blushL, blushR);
+    // Cream plush hood opening rim framing her face
+    const hoodRim = new THREE.Mesh(
+      new THREE.TorusGeometry(0.48, 0.072, 12, 28),
+      this.pal.creamBright
+    );
+    hoodRim.position.set(0, -0.01, -0.26);
+    hoodRim.scale.set(1.02, 0.96, 0.85);
+    headGroup.add(hoodRim);
 
-    // Cute Liliebe Pastel Beret Hat
-    const beret = new THREE.Mesh(this.shared.sphereMed, this.pal.creamBright);
-    beret.scale.set(0.54, 0.23, 0.52);
-    beret.position.set(0.04, 0.48, 0.02);
-    beret.rotation.z = -0.12;
-    headGroup.add(beret);
+    // Cute subtle back hood seam puff + tiny hood heart patch
+    const hoodHeart = new THREE.Mesh(this.shared.heartGeo, this.pal.creamBright);
+    hoodHeart.scale.setScalar(0.24);
+    hoodHeart.position.set(0, 0.06, 0.66);
+    headGroup.add(hoodHeart);
 
-    const beretStem = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.1, 4, 8), this.pal.berryRose);
-    beretStem.position.set(0.06, 0.68, 0.02);
-    headGroup.add(beretStem);
+    // Kawaii face details (glossy warm-cocoa eyes with specular twinkle, blush cheeks, smile)
+    const eyeGeo = new THREE.SphereGeometry(0.068, 12, 12);
+    const shineGeo = new THREE.SphereGeometry(0.022, 8, 8);
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Mesh(eyeGeo, this.pal.berryDark);
+      eye.scale.set(0.95, 1.15, 0.65);
+      eye.position.set(side * 0.19, -0.02, -0.5);
+      headGroup.add(eye);
 
-    // Bouncy Bunny Ears sticking up gracefully from the beret!
+      const shine = new THREE.Mesh(shineGeo, this.pal.creamBright);
+      shine.position.set(side * 0.19 - 0.022, 0.015, -0.545);
+      headGroup.add(shine);
+
+      const blush = new THREE.Mesh(this.shared.sphereLow, this.pal.blush);
+      blush.scale.set(0.115, 0.065, 0.04);
+      blush.position.set(side * 0.31, -0.12, -0.45);
+      headGroup.add(blush);
+    }
+
+    // Tiny happy curved mouth
+    const smile = new THREE.Mesh(
+      new THREE.TorusGeometry(0.055, 0.016, 6, 12, Math.PI),
+      this.pal.berryDark
+    );
+    smile.rotation.z = Math.PI;
+    smile.position.set(0, -0.12, -0.515);
+    headGroup.add(smile);
+
+    // --- Two Tall, Softly Rounded Bunny Ears with Cream Inner Ears & Spring Physics ---
     const earsGroup = new THREE.Group();
-    earsGroup.position.set(0, 0.48, 0.02);
+    earsGroup.position.set(0, 0.54, 0.06);
     headGroup.add(earsGroup);
 
-    const makeEar = (side) => {
+    const makeBunnyEar = (side) => {
       const earPivot = new THREE.Group();
-      earPivot.position.set(side * 0.22, 0, 0);
-      earPivot.rotation.z = side * -0.22;
-      earPivot.rotation.x = 0.15;
+      earPivot.position.set(side * 0.25, 0, 0);
+      earPivot.rotation.z = side * -0.18;
 
-      const outer = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.38, 6, 12), this.pal.creamBright);
-      outer.position.y = 0.25;
+      // Tall softly tapered plush bunny ear
+      const outer = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.135, 0.52, 10, 16),
+        this.pal.hoodiePink
+      );
+      outer.scale.set(1.0, 1.0, 0.72);
+      outer.position.y = 0.34;
       earPivot.add(outer);
 
-      const inner = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.26, 4, 8), this.pal.pinkGloss);
-      inner.position.set(0, 0.24, 0.055);
-      earPivot.add(inner);
+      // Soft cream/white inner ear (visible both from front AND softly wrapped)
+      const innerFront = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.078, 0.36, 8, 12),
+        this.pal.earInnerCream
+      );
+      innerFront.scale.set(1.0, 1.0, 0.45);
+      innerFront.position.set(0, 0.32, -0.072);
+      earPivot.add(innerFront);
+
+      // Matching subtle cream accent stripe on back of ear so rear view looks sculpted
+      const innerBack = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.065, 0.3, 8, 12),
+        this.pal.earInnerCream
+      );
+      innerBack.scale.set(1.0, 1.0, 0.35);
+      innerBack.position.set(0, 0.31, 0.078);
+      earPivot.add(innerBack);
 
       return earPivot;
     };
 
-    const leftEar = makeEar(-1);
-    const rightEar = makeEar(1);
+    const leftEar = makeBunnyEar(-1);
+    const rightEar = makeBunnyEar(1);
     earsGroup.add(leftEar, rightEar);
 
-    // Little strawberry charm on right ear
-    const earBerry = new THREE.Mesh(this.shared.sphereLow, this.pal.strawberryRed);
-    earBerry.scale.set(0.09, 0.11, 0.09);
-    earBerry.position.set(0.32, 0.14, 0.1);
-    earsGroup.add(earBerry);
+    // Cute miniature strawberry-cream bow clipped at base of right bunny ear
+    const earBow = this.createRibbonMesh(0.32);
+    earBow.position.set(0.34, 0.14, 0.08);
+    earBow.rotation.z = -0.22;
+    earsGroup.add(earBow);
 
     return {
       root,
@@ -319,27 +507,262 @@ export class DioramaAssets {
       rightEar,
       leftArm,
       rightArm,
-      leftLeg,
-      rightLeg,
+      leftLeg: leftLegObj.hipPivot,
+      rightLeg: rightLegObj.hipPivot,
+      leftKnee: leftLegObj.kneePivot,
+      rightKnee: rightLegObj.kneePivot,
+      backpackGroup,
       backBow,
     };
   }
 
   /**
-   * Floating Sky-Island 3-Lane Track Segment:
-   * Matcha pastel grass + smooth lane dividers + biscuit edge + dripping lavender icing
+   * "Liliebe World" 3D Floating Island Hero Diorama for the interactive Intro Screen:
+   * Tiered matcha-pastel grass top, sculpted pastel-earth rock underside, floating accent rocks,
+   * cozy pastel cottage, strawberry bushes, lollipop trees, pink ribbon archway,
+   * glowing pastel rainbow arc, volumetric cream clouds, and floating heart hot-air balloons.
+   */
+  createIntroFloatingIsland() {
+    const group = new THREE.Group();
+
+    // --- 1. Tiered Matcha-Pastel Grass Top ---
+    const mainGrass = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.2, 4.75, 0.85, 28),
+      this.pal.grassMain
+    );
+    mainGrass.position.y = -0.42;
+    group.add(mainGrass);
+
+    // Soft rounded grass edge cushion ring
+    const grassRim = new THREE.Mesh(
+      new THREE.TorusGeometry(4.95, 0.36, 10, 32),
+      this.pal.grassStripe
+    );
+    grassRim.rotation.x = Math.PI / 2;
+    grassRim.position.y = -0.15;
+    group.add(grassRim);
+
+    // Upper terraced hillock on back-left for cozy cottage
+    const hill = new THREE.Mesh(
+      new THREE.CylinderGeometry(2.35, 2.75, 0.72, 20),
+      this.pal.grassStripe
+    );
+    hill.position.set(-1.95, 0.22, -1.55);
+    group.add(hill);
+
+    // Winding cream stepping-stone pathway leading from cottage to center hero spot
+    const pathStones = [
+      [0, 0.03, 0.1, 0.95],
+      [0.05, 0.03, 1.35, 0.68],
+      [-0.2, 0.03, 2.45, 0.56],
+      [-0.55, 0.04, -1.05, 0.62],
+      [-1.15, 0.25, -1.7, 0.52],
+    ];
+    for (const [px, py, pz, r] of pathStones) {
+      const stone = new THREE.Mesh(
+        new THREE.CylinderGeometry(r, r * 1.06, 0.09, 14),
+        this.pal.cream
+      );
+      stone.position.set(px, py, pz);
+      group.add(stone);
+    }
+
+    // --- 2. Sculpted Pastel-Earth / Biscuit Rock Underside ---
+    const earthUpper = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.55, 3.1, 1.85, 11),
+      this.pal.biscuit
+    );
+    earthUpper.position.y = -1.72;
+    group.add(earthUpper);
+
+    const earthTip = new THREE.Mesh(
+      new THREE.ConeGeometry(3.05, 2.75, 9),
+      this.pal.rockEarth
+    );
+    earthTip.rotation.x = Math.PI;
+    earthTip.position.y = -3.95;
+    group.add(earthTip);
+
+    // Sculpted side rock lobes & dripping lavender icing edge accent
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      const lobe = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.95 + (i % 2) * 0.3, 0),
+        i % 2 === 0 ? this.pal.rockEarthSoft : this.pal.biscuit
+      );
+      lobe.position.set(Math.cos(a) * 3.2, -1.9 - (i % 2) * 0.5, Math.sin(a) * 3.2);
+      lobe.scale.set(1.1, 0.85, 1.0);
+      group.add(lobe);
+    }
+
+    // --- 3. Floating Accent Rocks & Fluffy Clouds Hugging the Island ---
+    const floatingRocks = [];
+    const rockSpecs = [
+      [-5.6, -1.4, 1.5, 0.68],
+      [5.8, -1.1, -0.8, 0.82],
+      [4.4, -2.9, 2.6, 0.52],
+      [-4.2, -3.1, -2.4, 0.58],
+    ];
+    rockSpecs.forEach(([rx, ry, rz, sc], idx) => {
+      const rockGroup = new THREE.Group();
+      const base = new THREE.Mesh(new THREE.DodecahedronGeometry(sc, 0), this.pal.biscuit);
+      base.scale.set(1.15, 0.72, 1.05);
+      rockGroup.add(base);
+
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(sc * 0.95, sc * 0.8, sc * 0.32, 10),
+        this.pal.grassMain
+      );
+      cap.position.y = sc * 0.48;
+      rockGroup.add(cap);
+
+      rockGroup.position.set(rx, ry, rz);
+      rockGroup.userData.baseY = ry;
+      rockGroup.userData.phase = idx * 1.4;
+      group.add(rockGroup);
+      floatingRocks.push(rockGroup);
+    });
+
+    const cloudSpecs = [
+      [-4.8, -0.5, -1.6, 1.05],
+      [4.9, -0.7, 1.4, 0.95],
+      [0.4, -2.2, 3.6, 1.1],
+      [-2.8, 3.8, -4.6, 1.15],
+      [3.9, 3.4, -4.2, 1.0],
+    ];
+    const introClouds = [];
+    cloudSpecs.forEach(([cx, cy, cz, sc], idx) => {
+      const c = this.createFluffyCloud(sc);
+      c.position.set(cx, cy, cz);
+      c.userData.baseY = cy;
+      c.userData.phase = idx * 1.15;
+      group.add(c);
+      introClouds.push(c);
+    });
+
+    // --- 4. Miniature Pastel Cottage on the Upper Hill ---
+    const cottage = this.createPastelHouse('strawberry', 1.05);
+    cottage.position.set(-2.05, 0.58, -1.65);
+    cottage.rotation.y = 0.52;
+    group.add(cottage);
+
+    // --- 5. Pastel Lollipop Trees ---
+    const treeSpecs = [
+      [2.65, 0.0, -1.6, this.pal.mintRoof, 1.08],
+      [3.55, 0.0, 0.35, this.pal.strawberryRoof, 0.84],
+      [-3.75, 0.0, 0.75, this.pal.peachPastel, 0.92],
+      [-0.1, 0.0, -3.55, this.pal.lavenderSoft, 0.96],
+    ];
+    for (const [tx, ty, tz, mat, sc] of treeSpecs) {
+      const t = this.createLollipopTree(mat);
+      t.position.set(tx, ty, tz);
+      t.scale.setScalar(sc);
+      group.add(t);
+    }
+
+    // --- 6. Tiny Strawberry Bushes Dotted with Glossy 3D Strawberries ---
+    const bushCoords = [
+      [-2.4, 0.0, 2.25],
+      [2.35, 0.0, 2.1],
+      [1.75, 0.0, -2.8],
+      [-3.4, 0.0, -0.65],
+    ];
+    for (const [bx, by, bz] of bushCoords) {
+      const bush = new THREE.Group();
+      for (const [ox, oy, oz, r] of [[0, 0.3, 0, 0.48], [-0.34, 0.22, 0.14, 0.34], [0.34, 0.24, -0.1, 0.36]]) {
+        const puff = new THREE.Mesh(this.shared.sphereLow, this.pal.grassDark);
+        puff.scale.set(r, r * 0.82, r);
+        puff.position.set(ox, oy, oz);
+        bush.add(puff);
+      }
+      // Glossy little strawberries nestled in the bush
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + 0.5;
+        const berry = new THREE.Mesh(this.shared.sphereLow, this.pal.strawberryRed);
+        berry.scale.set(0.11, 0.14, 0.11);
+        berry.position.set(Math.cos(a) * 0.38, 0.36 + (i % 2) * 0.1, Math.sin(a) * 0.34);
+        bush.add(berry);
+      }
+      bush.position.set(bx, by, bz);
+      group.add(bush);
+    }
+
+    // --- 7. Pink Coquette Ribbon Archway Framing the Island Pathway ---
+    const archGroup = new THREE.Group();
+    archGroup.position.set(0, 0, -1.9);
+    const archCurve = new THREE.Mesh(
+      new THREE.TorusGeometry(1.78, 0.14, 12, 32, Math.PI),
+      this.pal.creamBright
+    );
+    archCurve.position.y = 0.72;
+    archGroup.add(archCurve);
+
+    const pinkWrap = new THREE.Mesh(
+      new THREE.TorusGeometry(1.78, 0.165, 8, 28, Math.PI * 0.86),
+      this.pal.ribbonPink
+    );
+    pinkWrap.position.y = 0.72;
+    pinkWrap.rotation.z = Math.PI * 0.07;
+    archGroup.add(pinkWrap);
+
+    for (const side of [-1, 1]) {
+      const pillar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.15, 0.19, 0.85, 12),
+        this.pal.creamBright
+      );
+      pillar.position.set(side * 1.78, 0.42, 0);
+      archGroup.add(pillar);
+    }
+    const archBow = this.createRibbonMesh(1.15);
+    archBow.position.set(0, 2.52, 0.16);
+    archGroup.add(archBow);
+    group.add(archGroup);
+
+    // --- 8. Glowing Pastel Rainbow Arc Behind the Island ---
+    const rainbow = this.createRainbowArch(6.1, 0.17);
+    rainbow.position.set(0.2, 0.4, -3.5);
+    rainbow.rotation.y = -0.14;
+    group.add(rainbow);
+
+    // --- 9. Floating Heart Hot-Air Balloons ---
+    const b1 = this.createHeartBalloon(0.72);
+    b1.position.set(-4.9, 2.9, -2.5);
+    b1.userData.baseY = 2.9;
+    b1.userData.phase = 0.4;
+
+    const b2 = this.createHeartBalloon(0.56);
+    b2.position.set(4.8, 3.6, -2.0);
+    b2.userData.baseY = 3.6;
+    b2.userData.phase = 2.2;
+    group.add(b1, b2);
+
+    // --- 10. Mini Spinning Carousel on the Right Side of Island ---
+    const miniCarousel = this.createMiniCarousel(0.62);
+    miniCarousel.position.set(2.5, 0.02, 0.95);
+    group.add(miniCarousel);
+
+    group.userData = {
+      floatingRocks,
+      introClouds,
+      balloons: [b1, b2],
+      carouselSpinner: miniCarousel.userData.spinner,
+    };
+
+    return group;
+  }
+
+  /**
+   * Floating Sky-Island 3-Lane Track Segment
    */
   createTrackSegment(index = 0) {
     const group = new THREE.Group();
 
-    // Main matcha grass deck
     const topGeo = new THREE.BoxGeometry(TRACK_WIDTH, 0.36, SEGMENT_LENGTH);
     const grassMat = index % 2 === 0 ? this.pal.grassMain : this.pal.grassStripe;
     const topMesh = new THREE.Mesh(topGeo, grassMat);
     topMesh.position.y = -0.18;
     group.add(topMesh);
 
-    // Soft rounded grass edge curbs
     const curbGeo = new THREE.CylinderGeometry(0.24, 0.24, SEGMENT_LENGTH, 10);
     curbGeo.rotateX(Math.PI / 2);
     for (const side of [-1, 1]) {
@@ -348,19 +771,16 @@ export class DioramaAssets {
       group.add(curb);
     }
 
-    // Biscuit-caramel crust layer underneath grass
     const biscuitGeo = new THREE.BoxGeometry(TRACK_WIDTH - 0.15, 0.72, SEGMENT_LENGTH);
     const biscuitMesh = new THREE.Mesh(biscuitGeo, this.pal.biscuit);
     biscuitMesh.position.y = -0.7;
     group.add(biscuitMesh);
 
-    // Tapered soft underside island keel
     const keelGeo = new THREE.BoxGeometry(TRACK_WIDTH - 1.5, 0.55, SEGMENT_LENGTH);
     const keelMesh = new THREE.Mesh(keelGeo, this.pal.biscuitLight);
     keelMesh.position.y = -1.28;
     group.add(keelMesh);
 
-    // Delicate pastel cream lane divider dashes (between Left/Center & Center/Right)
     const dashGeo = new THREE.BoxGeometry(0.11, 0.03, 1.85);
     const dividerXs = [(LANE_X[0] + LANE_X[1]) / 2, (LANE_X[1] + LANE_X[2]) / 2];
     for (const dx of dividerXs) {
@@ -371,10 +791,9 @@ export class DioramaAssets {
       }
     }
 
-    // Dripping Lavender Icing (#C69EE0) along both sides!
+    // Dripping Lavender Icing along edges
     const dripSpacing = 1.6;
     for (const side of [-1, 1]) {
-      // Continuous icing lip
       const lip = new THREE.Mesh(
         new THREE.BoxGeometry(0.26, 0.22, SEGMENT_LENGTH),
         this.pal.lavenderIcing
@@ -383,7 +802,7 @@ export class DioramaAssets {
       group.add(lip);
 
       for (let z = -SEGMENT_LENGTH / 2 + 0.8; z < SEGMENT_LENGTH / 2; z += dripSpacing) {
-        const dripLen = 0.28 + ((Math.abs(Math.sin(z * 1.9 + side)) * 0.42));
+        const dripLen = 0.28 + Math.abs(Math.sin(z * 1.9 + side)) * 0.42;
         const drip = new THREE.Mesh(
           new THREE.CapsuleGeometry(0.15, dripLen, 5, 8),
           this.pal.lavenderIcing
@@ -393,7 +812,6 @@ export class DioramaAssets {
       }
     }
 
-    // Soft floating cloud cushions tucked under the island
     for (let i = 0; i < 3; i++) {
       const puff = new THREE.Mesh(this.shared.sphereLow, this.pal.cream);
       const sx = (i - 1) * 2.2;
@@ -403,7 +821,6 @@ export class DioramaAssets {
       group.add(puff);
     }
 
-    // Occasional cute tiny flowers on the grass borders
     for (const side of [-1, 1]) {
       for (let f = 0; f < 3; f++) {
         const fz = -SEGMENT_LENGTH / 2 + 2.5 + f * 5.2;
@@ -420,9 +837,6 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Fluffy 3D Cream Cloud (#FFF5EB)
-   */
   createFluffyCloud(scale = 1) {
     const group = new THREE.Group();
     const puffs = [
@@ -442,9 +856,6 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Lollipop pastel tree
-   */
   createLollipopTree(colorMat) {
     const group = new THREE.Group();
     const trunk = new THREE.Mesh(
@@ -459,7 +870,6 @@ export class DioramaAssets {
     canopy.position.y = 1.75;
     group.add(canopy);
 
-    // Cute tiny icing swirl band on lollipop tree
     const band = new THREE.Mesh(
       new THREE.TorusGeometry(0.84, 0.07, 8, 20),
       this.pal.creamBright
@@ -471,9 +881,6 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Pastel Mini House (mint or strawberry pitched roof)
-   */
   createPastelHouse(roofType = 'strawberry', scale = 1) {
     const group = new THREE.Group();
     const wall = new THREE.Mesh(
@@ -489,7 +896,6 @@ export class DioramaAssets {
     roof.position.y = 1.88;
     group.add(roof);
 
-    // Scalloped roof trim
     const trim = new THREE.Mesh(
       new THREE.BoxGeometry(1.92, 0.14, 1.72),
       this.pal.cream
@@ -497,7 +903,6 @@ export class DioramaAssets {
     trim.position.y = 1.32;
     group.add(trim);
 
-    // Arched biscuit door
     const door = new THREE.Mesh(
       new THREE.CapsuleGeometry(0.24, 0.36, 5, 8),
       this.pal.biscuit
@@ -505,7 +910,6 @@ export class DioramaAssets {
     door.position.set(0, 0.34, 0.78);
     group.add(door);
 
-    // Warm glowing circular windows
     const winGeo = new THREE.CylinderGeometry(0.2, 0.2, 0.08, 12);
     winGeo.rotateX(Math.PI / 2);
     for (const sx of [-0.52, 0.52]) {
@@ -514,7 +918,6 @@ export class DioramaAssets {
       group.add(win);
     }
 
-    // Mini chimney
     const chimney = new THREE.Mesh(
       new THREE.BoxGeometry(0.28, 0.55, 0.28),
       this.pal.lavenderSoft
@@ -526,13 +929,9 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Mini Pink-and-White Striped Carousel (rotates softly!)
-   */
   createMiniCarousel(scale = 1) {
     const group = new THREE.Group();
 
-    // Base platform
     const base = new THREE.Mesh(
       new THREE.CylinderGeometry(1.45, 1.55, 0.32, 16),
       this.pal.creamBright
@@ -548,11 +947,9 @@ export class DioramaAssets {
     trim.position.y = 0.32;
     group.add(trim);
 
-    // Spinning part
     const spinner = new THREE.Group();
     group.add(spinner);
 
-    // Center pole
     const centerPole = new THREE.Mesh(
       new THREE.CylinderGeometry(0.18, 0.22, 2.1, 12),
       this.pal.butterYellow
@@ -560,7 +957,6 @@ export class DioramaAssets {
     centerPole.position.y = 1.25;
     spinner.add(centerPole);
 
-    // 6 pastel candy poles with cute round plush steeds/hearts
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       const pole = new THREE.Mesh(
@@ -583,7 +979,6 @@ export class DioramaAssets {
       spinner.add(seat);
     }
 
-    // Striped Pink & White Canopy (alternating wedge cones/boxes)
     const canopyGroup = new THREE.Group();
     canopyGroup.position.y = 2.05;
     spinner.add(canopyGroup);
@@ -600,7 +995,6 @@ export class DioramaAssets {
       canopyGroup.add(cone);
     }
 
-    // Golden star topper
     const topper = new THREE.Mesh(this.shared.miniStarGeo, this.pal.butterYellow);
     topper.position.y = 1.15;
     canopyGroup.add(topper);
@@ -610,9 +1004,6 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Pastel Rainbow Arch
-   */
   createRainbowArch(radius = 3.2, tubeRadius = 0.14) {
     const group = new THREE.Group();
     this.pal.rainbow.forEach((mat, idx) => {
@@ -627,16 +1018,12 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Glossy Pink Heart Hot Air Balloon
-   */
   createHeartBalloon(scale = 1) {
     const group = new THREE.Group();
     const balloon = new THREE.Mesh(this.shared.balloonHeartGeo, this.pal.pinkGloss);
     balloon.position.y = 2.2;
     group.add(balloon);
 
-    // Basket
     const basket = new THREE.Mesh(
       new THREE.CylinderGeometry(0.42, 0.34, 0.52, 12),
       this.pal.biscuit
@@ -644,7 +1031,6 @@ export class DioramaAssets {
     basket.position.y = 0.25;
     group.add(basket);
 
-    // Delicate ropes
     const ropeGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.15, 6);
     for (const [rx, rz] of [[-0.28, 0.2], [0.28, 0.2], [-0.28, -0.2], [0.28, -0.2]]) {
       const rope = new THREE.Mesh(ropeGeo, this.pal.cream);
@@ -656,13 +1042,9 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Floating Parallax Mini Island with cozy Liliebe diorama props
-   */
   createSideIsland(variant = 0) {
     const group = new THREE.Group();
 
-    // Floating rounded island base
     const grass = new THREE.Mesh(
       new THREE.CylinderGeometry(2.8, 2.4, 0.65, 16),
       variant % 2 === 0 ? this.pal.grassMain : this.pal.grassStripe
@@ -678,7 +1060,6 @@ export class DioramaAssets {
     earth.position.y = -1.55;
     group.add(earth);
 
-    // Cloud collar around island bottom
     const cloud = this.createFluffyCloud(1.05);
     cloud.position.set(0, -1.25, 0.35);
     group.add(cloud);
@@ -686,7 +1067,6 @@ export class DioramaAssets {
     let spinner = null;
     const type = variant % 4;
     if (type === 0) {
-      // Mint house + 2 lollipop trees
       const house = this.createPastelHouse('mint', 0.95);
       house.position.set(-0.3, 0.1, -0.1);
       house.rotation.y = 0.35;
@@ -700,7 +1080,6 @@ export class DioramaAssets {
       t2.scale.setScalar(0.68);
       group.add(t1, t2);
     } else if (type === 1) {
-      // Rotating mini striped carousel + lollipop tree!
       const carousel = this.createMiniCarousel(0.95);
       carousel.position.set(0, 0.12, 0);
       spinner = carousel.userData.spinner;
@@ -711,7 +1090,6 @@ export class DioramaAssets {
       t1.scale.setScalar(0.7);
       group.add(t1);
     } else if (type === 2) {
-      // Strawberry house + pastel rainbow arch
       const house = this.createPastelHouse('strawberry', 0.9);
       house.position.set(0.35, 0.1, 0.15);
       house.rotation.y = -0.45;
@@ -722,7 +1100,6 @@ export class DioramaAssets {
       rainbow.rotation.y = 0.25;
       group.add(rainbow);
     } else {
-      // Cozy grove of lollipop trees + floating heart balloon tethered nearby
       const colors = [this.pal.strawberryRoof, this.pal.mintRoof, this.pal.lavenderSoft, this.pal.peachPastel];
       const pos = [[-1.1, -0.3], [1.1, -0.4], [0, 0.9]];
       pos.forEach(([px, pz], idx) => {
@@ -740,14 +1117,9 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Iconic Liliebe Sky Centerpiece:
-   * Thin Chrome/Silver Orbital Rings with hanging Pearls & Stars + Distant Pastel Rainbow
-   */
   createOrbitalBackdrop() {
     const group = new THREE.Group();
 
-    // Primary chrome orbital ring
     const ring1Group = new THREE.Group();
     const ring1 = new THREE.Mesh(
       new THREE.TorusGeometry(22, 0.14, 12, 72),
@@ -755,7 +1127,6 @@ export class DioramaAssets {
     );
     ring1Group.add(ring1);
 
-    // Hanging pearls & 3D stars around Ring 1
     const charmCount = 14;
     for (let i = 0; i < charmCount; i++) {
       const a = (i / charmCount) * Math.PI * 2;
@@ -776,7 +1147,6 @@ export class DioramaAssets {
     ring1Group.rotation.set(0.45, 0.18, 0.2);
     group.add(ring1Group);
 
-    // Secondary intersecting delicate chrome ring
     const ring2Group = new THREE.Group();
     const ring2 = new THREE.Mesh(
       new THREE.TorusGeometry(16.5, 0.1, 10, 64),
@@ -796,7 +1166,6 @@ export class DioramaAssets {
     ring2Group.rotation.set(-0.55, -0.25, -0.35);
     group.add(ring2Group);
 
-    // Grand pastel horizon rainbow behind the orbital rings
     const grandRainbow = this.createRainbowArch(29, 0.55);
     grandRainbow.position.set(0, -10, -10);
     group.add(grandRainbow);
@@ -806,9 +1175,6 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Reusable Coquette Pink Ribbon Bow
-   */
   createRibbonMesh(scale = 1) {
     const group = new THREE.Group();
     const loopGeo = new THREE.TorusGeometry(0.28, 0.1, 8, 16);
@@ -839,9 +1205,6 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Collectibles: strawberry | ribbon | heart | star
-   */
   createCollectible(type = 'strawberry') {
     const group = new THREE.Group();
 
@@ -859,7 +1222,6 @@ export class DioramaAssets {
       topDome.position.y = 0.32;
       group.add(topDome);
 
-      // Cute matcha calyx leaves
       for (let i = 0; i < 5; i++) {
         const a = (i / 5) * Math.PI * 2;
         const leaf = new THREE.Mesh(this.shared.sphereLow, this.pal.grassMain);
@@ -869,7 +1231,6 @@ export class DioramaAssets {
         group.add(leaf);
       }
 
-      // Tiny butter-cream seeds
       for (let s = 0; s < 6; s++) {
         const a = (s / 6) * Math.PI * 2;
         const seed = new THREE.Mesh(this.shared.sphereLow, this.pal.butterYellow);
@@ -878,11 +1239,9 @@ export class DioramaAssets {
         group.add(seed);
       }
     } else if (type === 'ribbon') {
-      const bow = this.createRibbonMesh(1.1);
-      group.add(bow);
+      group.add(this.createRibbonMesh(1.1));
     } else if (type === 'heart') {
-      const heart = new THREE.Mesh(this.shared.heartGeo, this.pal.pinkGloss);
-      group.add(heart);
+      group.add(new THREE.Mesh(this.shared.heartGeo, this.pal.pinkGloss));
     } else {
       const star = new THREE.Mesh(this.shared.starGeo, this.pal.butterYellow);
       star.scale.setScalar(1.15);
@@ -892,10 +1251,6 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Jump Obstacles (Low barriers ~0.95m high, clearable by jumping or low-impact hands-up)
-   * Variants: 'cloud' | 'cakeFence' | 'flowerMound'
-   */
   createJumpObstacle(variant = 'cloud', laneSpan = 1) {
     const group = new THREE.Group();
     const width = laneSpan * 2.15;
@@ -908,7 +1263,6 @@ export class DioramaAssets {
         c.position.set(x, 0.45, 0);
         group.add(c);
       }
-      // Cute pink blush pillows on front
       const blushL = new THREE.Mesh(this.shared.sphereLow, this.pal.blush);
       blushL.scale.set(0.18, 0.1, 0.08);
       blushL.position.set(-0.35, 0.55, 0.64);
@@ -916,7 +1270,6 @@ export class DioramaAssets {
       blushR.position.x = 0.35;
       group.add(blushL, blushR);
     } else if (variant === 'cakeFence') {
-      // Biscuit base + strawberry icing top rail + mini strawberries
       const bar = new THREE.Mesh(
         new THREE.BoxGeometry(width, 0.62, 0.52),
         this.pal.biscuitLight
@@ -940,7 +1293,6 @@ export class DioramaAssets {
         group.add(top);
       }
     } else {
-      // Mini flower mound
       const mound = new THREE.Mesh(this.shared.sphereMed, this.pal.grassDark);
       mound.scale.set(width * 0.52, 0.78, 0.75);
       mound.position.y = 0.12;
@@ -948,7 +1300,7 @@ export class DioramaAssets {
 
       const flowerMats = [this.pal.pinkGloss, this.pal.butterYellow, this.pal.creamBright, this.pal.lavenderIcing];
       for (let i = 0; i < laneSpan * 5; i++) {
-        const fx = ((i / (laneSpan * 5 - 1 || 1)) - 0.5) * width * 0.85;
+        const fx = (i / (laneSpan * 5 - 1 || 1) - 0.5) * width * 0.85;
         const fy = 0.55 + Math.cos(fx * 1.1) * 0.24;
         const fz = (i % 2 === 0 ? 1 : -1) * 0.26;
         const fl = new THREE.Mesh(this.shared.sphereLow, flowerMats[i % flowerMats.length]);
@@ -961,15 +1313,10 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Squat / Duck Obstacles (Overhead barriers with open clearance below y = 1.2)
-   * Variants: 'rainbowGate' | 'ribbonGate' | 'pearlRing'
-   */
   createSquatObstacle(variant = 'rainbowGate', laneSpan = 3) {
     const group = new THREE.Group();
     const halfSpan = laneSpan === 3 ? 3.55 : laneSpan * 1.15;
 
-    // Two slender pastel side posts outside the tunnel
     const postGeo = new THREE.CylinderGeometry(0.18, 0.22, 2.7, 10);
     for (const side of [-1, 1]) {
       const post = new THREE.Mesh(postGeo, this.pal.creamBright);
@@ -983,7 +1330,6 @@ export class DioramaAssets {
     }
 
     if (variant === 'rainbowGate') {
-      // Overhead pastel rainbow beam + soft fringe at y ~ 1.45..2.8
       const barColors = [this.pal.rainbow[0], this.pal.rainbow[2], this.pal.rainbow[3], this.pal.rainbow[5]];
       barColors.forEach((mat, idx) => {
         const beam = new THREE.Mesh(
@@ -994,7 +1340,6 @@ export class DioramaAssets {
         group.add(beam);
       });
     } else if (variant === 'ribbonGate') {
-      // Giant coquette pink ribbon banner stretched overhead
       const banner = new THREE.Mesh(
         new THREE.BoxGeometry(halfSpan * 2, 0.85, 0.26),
         this.pal.ribbonPink
@@ -1015,7 +1360,6 @@ export class DioramaAssets {
       bigBow.position.set(0, 1.9, 0.24);
       group.add(bigBow);
     } else {
-      // Floating chrome & pearl ring barrier hovering overhead
       const beam = new THREE.Mesh(
         new THREE.CylinderGeometry(0.1, 0.1, halfSpan * 2, 10),
         this.pal.chrome
@@ -1047,18 +1391,12 @@ export class DioramaAssets {
     return group;
   }
 
-  /**
-   * Lane Dodge Obstacles (Full-height single-lane blocker requiring left/right lane shift)
-   * Variants: 'cottage' | 'photobooth' | 'carouselPillar'
-   */
   createDodgeObstacle(variant = 'cottage') {
     const group = new THREE.Group();
 
     if (variant === 'cottage') {
-      const house = this.createPastelHouse(Math.random() > 0.5 ? 'mint' : 'strawberry', 0.96);
-      group.add(house);
+      group.add(this.createPastelHouse(Math.random() > 0.5 ? 'mint' : 'strawberry', 0.96));
     } else if (variant === 'photobooth') {
-      // Retro red photobooth arch/booth!
       const body = new THREE.Mesh(
         new THREE.BoxGeometry(1.62, 2.55, 1.38),
         this.pal.photoboothRed
@@ -1066,7 +1404,6 @@ export class DioramaAssets {
       body.position.y = 1.28;
       group.add(body);
 
-      // Cream & red striped top marquee
       const marquee = new THREE.Mesh(
         new THREE.BoxGeometry(1.76, 0.42, 1.48),
         this.pal.creamBright
@@ -1079,7 +1416,6 @@ export class DioramaAssets {
       heartSign.position.set(0, 2.72, 0.78);
       group.add(heartSign);
 
-      // Cozy curtain doorway
       const curtain = new THREE.Mesh(
         new THREE.BoxGeometry(0.92, 1.75, 0.12),
         this.pal.berryDark
@@ -1087,7 +1423,6 @@ export class DioramaAssets {
       curtain.position.set(0, 0.96, 0.68);
       group.add(curtain);
 
-      // Cream trim frame around curtain
       const frame = new THREE.Mesh(
         new THREE.BoxGeometry(1.1, 0.12, 0.16),
         this.pal.creamBright
@@ -1095,7 +1430,6 @@ export class DioramaAssets {
       frame.position.set(0, 1.88, 0.69);
       group.add(frame);
     } else {
-      // Striped Pink-White Carousel Pillar
       const base = new THREE.Mesh(
         new THREE.CylinderGeometry(0.86, 0.94, 0.35, 14),
         this.pal.creamBright

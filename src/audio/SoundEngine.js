@@ -1,5 +1,5 @@
 /**
- * Synthesized Cozy Pastel Audio Engine + Optional Upbeat BGM + Indonesian Voice Coach.
+ * Synthesized Cozy Pastel Audio Engine + Optional Upbeat BGM + English Voice Coach.
  * Built specifically for iPadOS Safari audio unlock inside a single user tap.
  */
 export class SoundEngine {
@@ -14,12 +14,9 @@ export class SoundEngine {
     this.bgmTimer = null;
     this.bgmStep = 0;
     this.lastSpokenMs = 0;
-    this.idVoice = null;
+    this.enVoice = null;
   }
 
-  /**
-   * Must be called synchronously inside the primary CTA click handler on iPadOS Safari!
-   */
   unlock() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) {
@@ -36,7 +33,6 @@ export class SoundEngine {
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
-      // Play an inaudible 1-sample buffer to force iOS WebAudio unlock
       try {
         const buffer = this.ctx.createBuffer(1, 1, 22050);
         const src = this.ctx.createBufferSource();
@@ -46,11 +42,10 @@ export class SoundEngine {
       } catch (_) {}
     }
 
-    // Prime SpeechSynthesis on iPadOS Safari
     if ('speechSynthesis' in window) {
       try {
-        this._resolveIndonesianVoice();
-        window.speechSynthesis.onvoiceschanged = () => this._resolveIndonesianVoice();
+        this._resolveEnglishVoice();
+        window.speechSynthesis.onvoiceschanged = () => this._resolveEnglishVoice();
         const prime = new SpeechSynthesisUtterance('');
         prime.volume = 0;
         window.speechSynthesis.speak(prime);
@@ -58,12 +53,13 @@ export class SoundEngine {
     }
   }
 
-  _resolveIndonesianVoice() {
+  _resolveEnglishVoice() {
     if (!('speechSynthesis' in window)) return;
     const voices = window.speechSynthesis.getVoices() || [];
-    this.idVoice =
-      voices.find((v) => v.lang?.toLowerCase().startsWith('id')) ||
-      voices.find((v) => v.lang?.toLowerCase().includes('ms')) ||
+    this.enVoice =
+      voices.find((v) => v.lang?.toLowerCase() === 'en-us' && /samantha|ava|allison|google/i.test(v.name)) ||
+      voices.find((v) => v.lang?.toLowerCase().startsWith('en-us')) ||
+      voices.find((v) => v.lang?.toLowerCase().startsWith('en')) ||
       null;
   }
 
@@ -97,7 +93,6 @@ export class SoundEngine {
 
   startBgm() {
     if (this.bgmTimer || !this.ctx) return;
-    // Cozy 124 BPM pastel music-box / synth bounce (eighth notes ~ 242ms)
     const melody = [
       523.25, 659.25, 783.99, 659.25, 880.0, 783.99, 659.25, 587.33,
       523.25, 659.25, 783.99, 1046.5, 987.77, 880.0, 783.99, 659.25,
@@ -118,12 +113,8 @@ export class SoundEngine {
       const mFreq = melody[idx];
       const bFreq = bass[idx];
 
-      if (mFreq > 0) {
-        this._tone(mFreq, t, 0.19, 'triangle', 0.24, this.bgmGain);
-      }
-      if (bFreq > 0) {
-        this._tone(bFreq, t, 0.26, 'sine', 0.32, this.bgmGain);
-      }
+      if (mFreq > 0) this._tone(mFreq, t, 0.19, 'triangle', 0.24, this.bgmGain);
+      if (bFreq > 0) this._tone(bFreq, t, 0.26, 'sine', 0.32, this.bgmGain);
       this.bgmStep += 1;
     }, 242);
   }
@@ -200,10 +191,10 @@ export class SoundEngine {
     try {
       window.speechSynthesis.cancel();
       const utt = new SpeechSynthesisUtterance(text);
-      utt.lang = 'id-ID';
-      if (this.idVoice) utt.voice = this.idVoice;
-      utt.rate = 1.06;
-      utt.pitch = 1.15;
+      utt.lang = 'en-US';
+      if (this.enVoice) utt.voice = this.enVoice;
+      utt.rate = 1.05;
+      utt.pitch = 1.12;
       utt.volume = 0.9;
       window.speechSynthesis.speak(utt);
     } catch (_) {}

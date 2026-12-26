@@ -1,7 +1,7 @@
 {
   "name": "Liliebe Cardio Run",
   "short_name": "Liliebe Run",
-  "description": "Cozy pastel 3D cardio endless runner dengan real-time body tracking untuk iPad",
+  "description": "Cozy pastel 3D cardio endless runner with real-time body tracking for iPadOS Safari",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

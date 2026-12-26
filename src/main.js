@@ -8,7 +8,7 @@ import { UIManager } from './ui/UIManager.js';
 
 class LiliebeCardioApp {
   constructor() {
-    this.appState = 'menu'; // 'menu' | 'calibrating' | 'countdown' | 'playing' | 'paused' | 'summary'
+    this.appState = 'menu'; // 'menu' | 'transitioning' | 'calibrating' | 'countdown' | 'playing' | 'paused' | 'summary'
     this.cameraReady = false;
     this.cameraInitialized = false;
     this.wakeLock = null;
@@ -79,9 +79,13 @@ class LiliebeCardioApp {
         this.sound.play('click');
         this.game.setTheme(themeId);
       },
-      onModeChange: (modeId) => {
+      onDurationChange: (durId) => {
         this.sound.play('click');
-        this.game.setMode(modeId);
+        this.game.setDuration(durId);
+      },
+      onIntensityChange: (intenId) => {
+        this.sound.play('click');
+        this.game.setIntensity(intenId);
       },
       onLowImpactChange: (enabled) => {
         this.game.setLowImpact(enabled);
@@ -102,9 +106,7 @@ class LiliebeCardioApp {
       onSensitivityChange: (sens) => this.motion.updateSettings(sens),
       onSettingsOpen: () => {
         this.wasPlayingBeforeSettings = this.appState === 'playing';
-        if (this.wasPlayingBeforeSettings) {
-          this.game.pauseRun();
-        }
+        if (this.wasPlayingBeforeSettings) this.game.pauseRun();
       },
       onSettingsClose: () => {
         if (this.wasPlayingBeforeSettings && this.appState === 'playing') {
@@ -115,9 +117,11 @@ class LiliebeCardioApp {
       onManualInput: (action) => this._handleManualInput(action),
     });
 
-    // Re-acquire Screen Wake Lock when returning to Safari tab on iPad
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && ['calibrating', 'countdown', 'playing'].includes(this.appState)) {
+      if (
+        document.visibilityState === 'visible' &&
+        ['transitioning', 'calibrating', 'countdown', 'playing'].includes(this.appState)
+      ) {
         this._requestWakeLock();
       }
     });
@@ -126,16 +130,12 @@ class LiliebeCardioApp {
     this.coach.react('welcome');
   }
 
-  // --- Screen Wake Lock (prevents iPad screen dimming/sleeping during workout) ---
-
   async _requestWakeLock() {
     if (!('wakeLock' in navigator)) return;
     try {
       if (this.wakeLock && !this.wakeLock.released) return;
       this.wakeLock = await navigator.wakeLock.request('screen');
-    } catch (_) {
-      // Gracefully ignore if browser restricts wakeLock
-    }
+    } catch (_) {}
   }
 
   async _releaseWakeLock() {
@@ -147,47 +147,71 @@ class LiliebeCardioApp {
     }
   }
 
-  // --- Flow Transitions ---
-
   async _enterCardioWithCamera() {
-    // 1. Synchronously unlock AudioContext & SpeechSynthesis inside iPad tap handler
+    if (this.appState === 'transitioning') return;
+
+    // 1. Unlock iPadOS AudioContext & SpeechSynthesis synchronously inside tap
     this.sound.unlock();
-    this.sound.play('click');
+    this.sound.play('go');
     this.sound.startBgm();
 
     // 2. Request Screen Wake Lock
     this._requestWakeLock();
 
-    // 3. Move to calibration screen while initializing camera + MediaPipe Lite
-    this._enterCalibration();
-
+    // 3. Begin initializing camera in parallel while swooping from Floating Island -> Track!
+    let cameraPromise = null;
     if (!this.cameraInitialized) {
       this.cameraInitialized = true;
-      try {
-        await this.pose.init();
-        this.cameraReady = true;
-        this.ui.showScreen(this.appState, true);
-      } catch (err) {
-        console.warn('Camera / PoseTracker fallback:', err);
-        this.cameraReady = false;
-        this.cameraInitialized = false;
-        this.ui.setCameraStatus(
-          'Kamera tidak aktif — bisa klik "Mulai Langsung ♡" pakai Sentuh/Keyboard!'
-        );
-        this.coach.react(
-          'calibrate',
-          'Kamera belum aktif~ Bisa langsung main pakai sentuh atau keyboard ya ♡'
-        );
-      }
+      cameraPromise = this.pose
+        .init()
+        .then(() => {
+          this.cameraReady = true;
+          if (this.appState !== 'menu' && this.appState !== 'transitioning') {
+            this.ui.showScreen(this.appState, true);
+          }
+        })
+        .catch((err) => {
+          console.warn('Camera / PoseTracker fallback:', err);
+          this.cameraReady = false;
+          this.cameraInitialized = false;
+          this.ui.setCameraStatus(
+            'Camera unavailable — tap "START NOW ♡" to play with Touch or Keyboard!'
+          );
+          this.coach.react(
+            'calibrate',
+            'No camera found~ Tap START NOW to play with Touch or Keyboard! ♡'
+          );
+        });
     }
+
+    // 4. Smoothly fade out intro UI & swoop camera from Floating Island to Track
+    this.appState = 'transitioning';
+    this.ui.fadeOutIntro();
+    this.coach.react('countdown', "Here we go~ Swooping to the sky track! ✨");
+
+    this.game.beginIntroTransition(() => {
+      if (this.appState !== 'transitioning') return;
+      this._enterCalibration();
+    });
+
+    if (cameraPromise) await cameraPromise;
   }
 
   _enterTouchOnly() {
+    if (this.appState === 'transitioning') return;
     this.sound.unlock();
-    this.sound.play('click');
+    this.sound.play('go');
     this.sound.startBgm();
     this._requestWakeLock();
-    this._beginCountdown();
+
+    this.appState = 'transitioning';
+    this.ui.fadeOutIntro();
+    this.coach.react('countdown', "Let's go~ Swooping onto the track! ✨");
+
+    this.game.beginIntroTransition(() => {
+      if (this.appState !== 'transitioning') return;
+      this._beginCountdown();
+    });
   }
 
   _enterCalibration() {
@@ -210,7 +234,7 @@ class LiliebeCardioApp {
     this.coach.react('countdown');
     this._requestWakeLock();
 
-    const steps = ['3', '2', '1', 'LARI! ♡'];
+    const steps = ['3', '2', '1', 'GO! ♡'];
     let idx = 0;
 
     const runStep = () => {
@@ -222,17 +246,17 @@ class LiliebeCardioApp {
         this.sound.play('countdown');
         this.sound.speak(label, true);
         idx += 1;
-        this.countdownTimer = setTimeout(runStep, 820);
+        this.countdownTimer = setTimeout(runStep, 800);
       } else {
         this.sound.play('go');
-        this.sound.speak('Lari! Semangat!', true);
+        this.sound.speak('Go! You got this!', true);
         this.countdownTimer = setTimeout(() => {
           if (this.appState !== 'countdown') return;
           this.appState = 'playing';
           this.ui.showScreen('playing', this.cameraReady);
           this.ui.setActiveLaneDot(1);
           this.game.startRun();
-        }, 620);
+        }, 580);
       }
     };
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -17,209 +17,258 @@
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
 
-    <!-- Cozy Handwritten + Bold Rounded Typography -->
+    <!-- Cute Rounded Display (Fredoka / Nunito) + Neat Handwritten Mascot Copy (Mali) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Gaegu:wght@700&family=Mali:wght@600;700&family=Quicksand:wght@600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Mali:wght@600;700&family=Nunito:wght@600;700;800&display=swap"
       rel="stylesheet"
     />
   </head>
   <body data-theme="sunset">
-    <!-- Fullscreen 3D Cozy Pastel Diorama Canvas -->
-    <canvas id="game-canvas" aria-label="Liliebe Cardio Run 3D Arena"></canvas>
+    <!-- Fullscreen 3D Cozy Pastel Diorama & Floating Island Canvas -->
+    <canvas id="game-canvas" aria-label="Liliebe Cardio Run 3D World"></canvas>
 
-    <!-- UI Overlay Root (Safe Area Aware) -->
+    <!-- Safe-Area Aware UI Overlay Root -->
     <div id="ui-root">
-      <!-- Top Bar: HUD (left) & Sky Theme / Audio / Settings Pills (right) -->
+      <!-- Top Bar: 3-Column Zero-Overlap Grid -->
       <header class="top-bar">
+        <!-- Top-Left Cluster: Compact Stats & Slim Sparkle Bar -->
         <div id="hud-left" class="hud-left hidden">
-          <div class="sticker-pill hud-chip hud-timer-chip">
-            <span class="chip-icon">⏱</span>
-            <span id="hud-timer" class="hud-num">07:00</span>
+          <div class="hud-pills-row">
+            <div class="glass-pill hud-chip hud-timer-chip" aria-label="Workout timer">
+              <span class="svg-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <circle cx="12" cy="13.5" r="7.5" fill="#FFF2F7" stroke="#8C4E65" stroke-width="2"/>
+                  <path d="M9.5 3h5M12 3v3M12 13.5V9.8M12 13.5l2.8 1.6" stroke="#8C4E65" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span id="hud-timer" class="hud-num">05:00</span>
+            </div>
+
+            <div class="glass-pill hud-chip" aria-label="Strawberries collected">
+              <span class="svg-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M7.5 6.8C9.2 4.8 14.8 4.8 16.5 6.8" stroke="#7EB86A" stroke-width="2.2" stroke-linecap="round"/>
+                  <path d="M12 7C16.2 6.8 18.6 10.2 17.4 14.4C16.2 18.4 13.6 20.6 12 21.2C10.4 20.6 7.8 18.4 6.6 14.4C5.4 10.2 7.8 6.8 12 7Z" fill="#F46A8B" stroke="#8C4E65" stroke-width="1.8" stroke-linejoin="round"/>
+                  <circle cx="10" cy="12" r="0.9" fill="#FFF3B8"/>
+                  <circle cx="14" cy="12" r="0.9" fill="#FFF3B8"/>
+                  <circle cx="12" cy="15.5" r="0.9" fill="#FFF3B8"/>
+                </svg>
+              </span>
+              <span id="hud-berries" class="hud-num">0</span>
+            </div>
+
+            <div class="glass-pill hud-chip" aria-label="Sparkle score">
+              <span class="svg-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path d="M12 2.5L14.2 9.2L21 11.5L14.2 13.8L12 20.5L9.8 13.8L3 11.5L9.8 9.2L12 2.5Z" fill="#FFE07A" stroke="#8C4E65" stroke-width="1.7" stroke-linejoin="round"/>
+                </svg>
+              </span>
+              <span id="hud-score" class="hud-num">0</span>
+            </div>
+
+            <div id="hud-combo-chip" class="glass-pill hud-chip hud-combo hidden">
+              <span id="hud-combo">x2</span>
+            </div>
+
+            <div id="hud-lives-chip" class="glass-pill hud-chip hud-lives hidden" aria-label="Heart lives">
+              <span id="hud-lives"></span>
+            </div>
+
+            <div id="hud-hiit-chip" class="glass-pill hud-chip hud-hiit hidden">
+              <span id="hud-hiit">SWEAT!</span>
+            </div>
           </div>
 
-          <div class="sticker-pill hud-chip">
-            <span class="chip-icon">🍓</span>
-            <span id="hud-berries" class="hud-num">0</span>
-          </div>
-
-          <div class="sticker-pill hud-chip">
-            <span class="chip-icon">✨</span>
-            <span id="hud-score" class="hud-num">0</span>
-          </div>
-
-          <div id="hud-combo-chip" class="sticker-pill hud-chip hud-combo hidden">
-            <span id="hud-combo">x2</span>
-          </div>
-
-          <div id="hud-lives-chip" class="sticker-pill hud-chip hud-lives hidden">
-            <span id="hud-lives">♡♡♡</span>
-          </div>
-
-          <div id="hud-hiit-chip" class="sticker-pill hud-chip hud-hiit hidden">
-            <span id="hud-hiit">GLOW! ✨</span>
+          <!-- Sleek Slim Sparkle Progress Bar -->
+          <div id="stamina-wrap" class="stamina-slim-wrap">
+            <div class="glass-pill stamina-pill">
+              <span class="stamina-label">SPARKLE</span>
+              <div class="stamina-track">
+                <div id="stamina-fill" class="stamina-fill" style="width: 15%"></div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="top-right-controls">
-          <!-- 3-Theme Sky Pill Switcher (Persis Liliebe World: Sun / Strawberry / Moon) -->
-          <div class="sticker-pill theme-switcher" role="group" aria-label="Tema Langit Liliebe">
+        <!-- Top-Center: Aesthetic Sky Mood Toggle Pill with Smooth Sliding Indicator -->
+        <div class="sky-mood-wrap">
+          <div
+            class="glass-pill sky-mood-toggle"
+            role="group"
+            aria-label="Sky Mood"
+            data-active-index="1"
+          >
+            <div class="sky-mood-slider" aria-hidden="true"></div>
             <button
               type="button"
-              class="theme-btn"
+              class="sky-mood-btn"
               data-theme-btn="day"
-              title="Cotton Cloud Day"
-              aria-label="Cotton Cloud Day"
+              data-idx="0"
+              aria-label="Day Sky Mood"
+              title="Day"
             >
-              ☀️
+              <svg class="mood-svg" viewBox="0 0 24 24" fill="none">
+                <circle cx="12" cy="12" r="4.6" fill="#FFD670" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M12 3.2v2.1M12 18.7v2.1M3.2 12h2.1M18.7 12h2.1M5.8 5.8l1.5 1.5M16.7 16.7l1.5 1.5M18.2 5.8l-1.5 1.5M7.3 16.7l-1.5 1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span>Day</span>
             </button>
+
             <button
               type="button"
-              class="theme-btn active"
+              class="sky-mood-btn active"
               data-theme-btn="sunset"
-              title="Strawberry Sunset"
-              aria-label="Strawberry Sunset"
+              data-idx="1"
+              aria-label="Sunset Sky Mood"
+              title="Sunset"
             >
-              🍓
+              <svg class="mood-svg" viewBox="0 0 24 24" fill="none">
+                <path d="M8.5 6.8C10 5.2 14 5.2 15.5 6.8" stroke="#85C272" stroke-width="2" stroke-linecap="round"/>
+                <path d="M12 7.2C15.8 7 18 10 16.9 14C15.9 17.6 13.5 19.6 12 20.2C10.5 19.6 8.1 17.6 7.1 14C6 10 8.2 7 12 7.2Z" fill="#FF7EA4" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <circle cx="10.2" cy="12.2" r="0.85" fill="#FFF7CC"/>
+                <circle cx="13.8" cy="12.2" r="0.85" fill="#FFF7CC"/>
+                <circle cx="12" cy="15.3" r="0.85" fill="#FFF7CC"/>
+              </svg>
+              <span>Sunset</span>
             </button>
+
             <button
               type="button"
-              class="theme-btn"
+              class="sky-mood-btn"
               data-theme-btn="night"
-              title="Starry Berry Night"
-              aria-label="Starry Berry Night"
+              data-idx="2"
+              aria-label="Night Sky Mood"
+              title="Night"
             >
-              🌙
+              <svg class="mood-svg" viewBox="0 0 24 24" fill="none">
+                <path d="M18.4 14.4A6.8 6.8 0 0 1 9.6 5.6a6.8 6.8 0 1 0 8.8 8.8Z" fill="#D5B2F5" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+                <path d="M17 4.5l.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6.6-1.7Z" fill="#FFE699"/>
+              </svg>
+              <span>Night</span>
             </button>
           </div>
+        </div>
 
+        <!-- Top-Right Cluster: Sound, Settings, and Pause Circular Buttons (44x44px) -->
+        <div class="top-right-controls">
           <button
             type="button"
             id="btn-mute"
-            class="sticker-pill icon-btn"
-            title="Suara & Musik"
-            aria-label="Toggle Suara"
+            class="glass-pill icon-circle-btn"
+            title="Sound"
+            aria-label="Toggle Sound"
           >
-            🔊
+            <svg id="icon-sound-on" viewBox="0 0 24 24" fill="none">
+              <path d="M5 9.5h3.8L13.5 5.5v13l-4.7-4H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" fill="#F9B5CD" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+              <path d="M16.5 9.2a4.2 4.2 0 0 1 0 5.6M19 6.8a7.4 7.4 0 0 1 0 10.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
+            <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" fill="none">
+              <path d="M5 9.5h3.8L13.5 5.5v13l-4.7-4H5a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z" fill="#EAD6DE" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+              <path d="M16.5 9.5l4.5 5M21 9.5l-4.5 5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+            </svg>
           </button>
 
           <button
             type="button"
             id="btn-settings"
-            class="sticker-pill icon-btn"
-            title="Pengaturan & Sensitivitas"
-            aria-label="Buka Pengaturan"
+            class="glass-pill icon-circle-btn"
+            title="Settings"
+            aria-label="Open Settings"
           >
-            ⚙️
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="3.2" fill="#FFE6F0" stroke="currentColor" stroke-width="1.9"/>
+              <path d="M12 3.8v2M12 18.2v2M4.8 12h2M17.2 12h2M6.2 6.2l1.4 1.4M16.4 16.4l1.4 1.4M17.8 6.2l-1.4 1.4M7.6 16.4l-1.4 1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
           </button>
 
           <button
             type="button"
             id="btn-pause"
-            class="sticker-pill icon-btn hidden"
-            title="Jeda Workout"
-            aria-label="Jeda Workout"
+            class="glass-pill icon-circle-btn hidden"
+            title="Pause Workout"
+            aria-label="Pause Workout"
           >
-            ⏸
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="7" y="5.5" width="3.6" height="13" rx="1.8" fill="#F9B5CD" stroke="currentColor" stroke-width="1.8"/>
+              <rect x="13.4" y="5.5" width="3.6" height="13" rx="1.8" fill="#F9B5CD" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
           </button>
         </div>
       </header>
 
-      <!-- Strawberry Stamina / Sparkle Boost Bar -->
-      <div id="stamina-wrap" class="stamina-wrap hidden">
-        <div class="sticker-pill stamina-pill">
-          <span class="stamina-label">🍓 Sparkle Boost</span>
-          <div class="stamina-track">
-            <div id="stamina-fill" class="stamina-fill" style="width: 15%"></div>
-          </div>
+      <!-- Dedicated Clear Upper-Center Cue Banner Zone (Never Collides with Top Bar) -->
+      <div class="cue-zone">
+        <div id="action-cue" class="action-cue hidden" aria-live="assertive">
+          <span id="action-cue-text">JUMP! ✨</span>
         </div>
       </div>
 
-      <!-- Large 2-Meter Readable Movement Cue Badge -->
-      <div id="action-cue" class="action-cue hidden" aria-live="assertive">
-        <span id="action-cue-text">LOMPAT! ✨</span>
-      </div>
-
-      <!-- Big Hands-Free Countdown Overlay (3 - 2 - 1 - LARI! ♡) -->
+      <!-- Big Hands-Free Countdown Overlay (3 - 2 - 1 - GO!) -->
       <div id="countdown-overlay" class="center-overlay hidden">
         <div id="countdown-badge" class="countdown-badge">3</div>
       </div>
 
-      <!-- Landing / Start Overlay Card -->
-      <section id="start-overlay" class="center-overlay">
-        <div class="sticker-card start-card">
-          <div class="brand-ribbon">♡ LILIEBE WORLD CARDIO ♡</div>
-          <h1 class="game-title">Liliebe Cardio Run</h1>
-          <p class="game-subtitle">
-            Lari, lompat &amp; squat di dunia pastel 3D langsung pakai kamera depan iPad~ ✨
-          </p>
+      <!-- Clean English Intro Overlay (Center Kept Open for 3D Floating Island!) -->
+      <section id="start-overlay" class="intro-overlay">
+        <div class="intro-top-header">
+          <div class="intro-kicker glass-pill">♡ LILIEBE WORLD • DRAG TO SPIN THE ISLAND ✨</div>
+          <h1 class="intro-title">Liliebe Cardio Run</h1>
+        </div>
 
-          <!-- Workout Mode Tabs (Liliebe Pill Style) -->
-          <div class="mode-tabs" role="tablist" aria-label="Pilih Mode Workout">
-            <button type="button" class="mode-tab" data-mode="warmup">
-              <span>Warm-Up</span>
-              <small>3m</small>
-            </button>
-            <button type="button" class="mode-tab active" data-mode="cardio">
-              <span>Cardio Fun</span>
-              <small>7m</small>
-            </button>
-            <button type="button" class="mode-tab" data-mode="hiit">
-              <span>HIIT Glow</span>
-              <small>10m</small>
-            </button>
-            <button type="button" class="mode-tab" data-mode="endless">
-              <span>Endless</span>
-              <small>∞</small>
-            </button>
+        <div class="intro-bottom-dock glass-card">
+          <div class="selector-row">
+            <div class="pill-group" role="tablist" aria-label="Workout Duration">
+              <button type="button" class="choice-pill active" data-duration="5m">5 MIN</button>
+              <button type="button" class="choice-pill" data-duration="10m">10 MIN</button>
+              <button type="button" class="choice-pill" data-duration="15m">15 MIN</button>
+              <button type="button" class="choice-pill" data-duration="endless">ENDLESS</button>
+            </div>
+
+            <div class="pill-group compact-group" role="tablist" aria-label="Workout Intensity">
+              <button type="button" class="choice-pill active" data-intensity="chill">Chill</button>
+              <button type="button" class="choice-pill" data-intensity="sweat">Sweat</button>
+            </div>
+
+            <label class="low-impact-chip" for="toggle-low-impact-start" title="Raise hands instead of jumping">
+              <input type="checkbox" id="toggle-low-impact-start" class="mini-switch" />
+              <span>Low-Impact</span>
+            </label>
           </div>
 
-          <p id="mode-desc" class="mode-desc">
-            Ritme ceria penuh lompat, squat, dan stroberi 🍓
-          </p>
-
-          <!-- Low-Impact Toggle -->
-          <label class="sticker-toggle-row" for="toggle-low-impact-start">
-            <div class="toggle-copy">
-              <strong>Low-Impact Mode (Tanpa Lompat)</strong>
-              <span>Angkat kedua tangan untuk melewati rintangan lompat — ramah lutut ♡</span>
-            </div>
-            <input type="checkbox" id="toggle-low-impact-start" class="pill-switch" />
-          </label>
-
-          <!-- Single Primary CTA (unlocks iPadOS Camera + Audio + Wake Lock) -->
-          <button type="button" id="btn-enter-cardio" class="sticker-btn primary-cta">
-            Enter Cardio ♡
-          </button>
-
-          <button type="button" id="btn-touch-only" class="text-link-btn">
-            Atau coba dulu dengan Sentuh / Keyboard →
-          </button>
+          <div class="intro-cta-row">
+            <button type="button" id="btn-enter-cardio" class="pastel-btn primary-cta">
+              START RUN ♡
+            </button>
+            <button type="button" id="btn-touch-only" class="subtle-link-btn">
+              Play with Touch / Keyboard
+            </button>
+          </div>
         </div>
       </section>
 
       <!-- Hands-Free Calibration Overlay -->
       <section id="calibration-overlay" class="center-overlay hidden">
-        <div class="sticker-card calibration-card">
-          <div id="camera-status-pill" class="status-badge">Menyiapkan kamera depan...</div>
-          <h2 class="card-heading">Angkat Kedua Tangan ♡</h2>
-          <p class="card-copy">
-            Berdiri sekitar 1,5–2 meter dari iPad agar bahu &amp; tangan terlihat di kotak kamera, lalu
-            <strong>angkat kedua tangan selama 1,5 detik</strong> untuk kalibrasi &amp; mulai otomatis!
+        <div class="glass-card modal-card calibration-card">
+          <div id="camera-status-pill" class="status-badge">Preparing front camera...</div>
+          <h2 class="modal-heading">Raise Both Hands ♡</h2>
+          <p class="modal-copy">
+            Stand about 1.5–2 meters in front of your iPad so your shoulders and hands appear in the preview, then
+            <strong>hold both hands up for 1.5 seconds</strong> to calibrate &amp; start hands-free!
           </p>
 
           <div class="handsup-meter">
             <div id="calib-progress-fill" class="handsup-fill" style="width: 0%"></div>
-            <span id="calib-progress-label" class="handsup-label">Tahan tangan ke atas... 0%</span>
+            <span id="calib-progress-label" class="handsup-label">Hold both hands up... 0%</span>
           </div>
 
-          <div class="calib-actions">
-            <button type="button" id="btn-skip-calib" class="sticker-btn secondary-btn">
-              Mulai Langsung ♡
+          <div class="modal-actions-row">
+            <button type="button" id="btn-skip-calib" class="pastel-btn primary-cta">
+              START NOW ♡
             </button>
-            <button type="button" id="btn-back-menu" class="sticker-btn ghost-btn">
-              Kembali
+            <button type="button" id="btn-back-menu" class="pastel-btn secondary-btn">
+              BACK
             </button>
           </div>
         </div>
@@ -227,90 +276,98 @@
 
       <!-- Pause Modal -->
       <section id="pause-overlay" class="center-overlay hidden">
-        <div class="sticker-card pause-card">
-          <h2 class="card-heading">Istirahat Sebentar ☕♡</h2>
-          <p class="card-copy">Tarik napas pelan, minum air dulu ya~</p>
+        <div class="glass-card modal-card pause-card">
+          <div class="status-badge">PAUSED ♡</div>
+          <h2 class="modal-heading">Take a Little Breather~</h2>
+          <p class="modal-copy">Sip some water and jump back in whenever you're ready ✨</p>
           <div class="modal-btn-stack">
-            <button type="button" id="btn-resume" class="sticker-btn primary-cta">
-              Lanjut Lari ♡
+            <button type="button" id="btn-resume" class="pastel-btn primary-cta">
+              RESUME ♡
             </button>
-            <button type="button" id="btn-recalibrate-pause" class="sticker-btn secondary-btn">
-              Kalibrasi Ulang Kamera
+            <button type="button" id="btn-recalibrate-pause" class="pastel-btn secondary-btn">
+              RECALIBRATE CAMERA
             </button>
-            <button type="button" id="btn-finish-now" class="sticker-btn ghost-btn">
-              Selesai &amp; Lihat Ringkasan
+            <button type="button" id="btn-finish-now" class="pastel-btn ghost-btn">
+              FINISH &amp; VIEW SUMMARY
             </button>
           </div>
         </div>
       </section>
 
-      <!-- Workout Summary Card -->
+      <!-- Workout Complete Summary Card -->
       <section id="summary-overlay" class="center-overlay hidden">
-        <div class="sticker-card summary-card">
-          <div class="brand-ribbon">✨ WORKOUT SELESAI ✨</div>
-          <h2 class="card-heading">Kamu Keren Banget! ♡</h2>
-          <p id="summary-mode-sub" class="card-copy">Cardio Fun</p>
+        <div class="glass-card modal-card summary-card">
+          <div class="status-badge">WORKOUT COMPLETE! ♡</div>
+          <h2 class="modal-heading">You Did Amazing! ✨</h2>
+          <p id="summary-mode-sub" class="modal-copy">5 MIN • Chill</p>
 
           <div class="summary-grid">
             <div class="stat-tile">
-              <span class="stat-label">Durasi</span>
+              <span class="stat-label">Duration</span>
               <strong id="sum-duration" class="stat-val">00:00</strong>
             </div>
             <div class="stat-tile">
-              <span class="stat-label">Estimasi Kalori</span>
+              <span class="stat-label">Est. Calories</span>
               <strong id="sum-calories" class="stat-val">0 kcal</strong>
             </div>
             <div class="stat-tile">
-              <span class="stat-label">Total Lompat</span>
+              <span class="stat-label">Jumps</span>
               <strong id="sum-jumps" class="stat-val">0</strong>
             </div>
             <div class="stat-tile">
-              <span class="stat-label">Total Squat</span>
+              <span class="stat-label">Squats</span>
               <strong id="sum-squats" class="stat-val">0</strong>
             </div>
             <div class="stat-tile">
-              <span class="stat-label">Stroberi 🍓</span>
+              <span class="stat-label">Strawberries</span>
               <strong id="sum-berries" class="stat-val">0</strong>
             </div>
             <div class="stat-tile">
-              <span class="stat-label">Skor &amp; Kombo</span>
+              <span class="stat-label">Sparkle Score</span>
               <strong id="sum-score" class="stat-val">0</strong>
             </div>
           </div>
 
           <div id="summary-handsup-hint" class="handsup-meter compact hidden">
             <div id="summary-handsup-fill" class="handsup-fill" style="width: 0%"></div>
-            <span class="handsup-label">🙌 Angkat kedua tangan 1,5 detik untuk Main Lagi!</span>
+            <span class="handsup-label">Raise both hands for 1.5s to Restart ♡</span>
           </div>
 
-          <div class="summary-actions">
-            <button type="button" id="btn-play-again" class="sticker-btn primary-cta">
-              Main Lagi ♡
+          <div class="modal-actions-row">
+            <button type="button" id="btn-play-again" class="pastel-btn primary-cta">
+              RESTART ♡
             </button>
-            <button type="button" id="btn-summary-settings" class="sticker-btn secondary-btn">
-              Pengaturan
+            <button type="button" id="btn-summary-settings" class="pastel-btn secondary-btn">
+              SETTINGS
             </button>
-            <button type="button" id="btn-summary-menu" class="sticker-btn ghost-btn">
-              Ganti Mode
+            <button type="button" id="btn-summary-menu" class="pastel-btn ghost-btn">
+              ISLAND MENU
             </button>
           </div>
         </div>
       </section>
 
-      <!-- Settings & Calibration Sensitivity Drawer/Modal -->
+      <!-- Settings & Calibration Sensitivity Modal -->
       <section id="settings-overlay" class="center-overlay hidden">
-        <div class="sticker-card settings-card">
+        <div class="glass-card modal-card settings-card">
           <div class="settings-header">
-            <h2 class="card-heading">Pengaturan Cardio ♡</h2>
-            <button type="button" id="btn-close-settings" class="sticker-pill close-x" aria-label="Tutup">
-              ✕
+            <h2 class="modal-heading">SETTINGS ♡</h2>
+            <button
+              type="button"
+              id="btn-close-settings"
+              class="glass-pill icon-circle-btn"
+              aria-label="Close Settings"
+            >
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              </svg>
             </button>
           </div>
 
           <div class="settings-body">
             <div class="slider-group">
               <div class="slider-label-row">
-                <label for="slider-jump">Sensitivitas Lompat</label>
+                <label for="slider-jump">Jump Sensitivity</label>
                 <span id="val-jump">1.0x</span>
               </div>
               <input type="range" id="slider-jump" min="0.6" max="1.5" step="0.1" value="1.0" />
@@ -318,7 +375,7 @@
 
             <div class="slider-group">
               <div class="slider-label-row">
-                <label for="slider-squat">Sensitivitas Squat</label>
+                <label for="slider-squat">Squat Sensitivity</label>
                 <span id="val-squat">1.0x</span>
               </div>
               <input type="range" id="slider-squat" min="0.6" max="1.5" step="0.1" value="1.0" />
@@ -326,41 +383,41 @@
 
             <div class="slider-group">
               <div class="slider-label-row">
-                <label for="slider-lane">Sensitivitas Geser Jalur</label>
+                <label for="slider-lane">Side-Step Sensitivity</label>
                 <span id="val-lane">1.0x</span>
               </div>
               <input type="range" id="slider-lane" min="0.6" max="1.5" step="0.1" value="1.0" />
             </div>
 
-            <label class="sticker-toggle-row compact" for="toggle-low-impact-settings">
-              <span><strong>Low-Impact Mode</strong> (angkat tangan ganti lompat)</span>
+            <label class="settings-toggle-row" for="toggle-low-impact-settings">
+              <span><strong>Low-Impact Mode</strong> (raise hands instead of jumping)</span>
               <input type="checkbox" id="toggle-low-impact-settings" class="pill-switch" />
             </label>
 
-            <label class="sticker-toggle-row compact" for="toggle-bgm">
-              <span><strong>Musik Latar</strong> (Cozy Pastel BGM)</span>
+            <label class="settings-toggle-row" for="toggle-bgm">
+              <span><strong>Cozy Music</strong> (Upbeat pastel BGM)</span>
               <input type="checkbox" id="toggle-bgm" class="pill-switch" checked />
             </label>
 
-            <label class="sticker-toggle-row compact" for="toggle-voice">
-              <span><strong>Suara Coach</strong> (Bahasa Indonesia)</span>
+            <label class="settings-toggle-row" for="toggle-voice">
+              <span><strong>Voice Coach</strong> (English encouragement)</span>
               <input type="checkbox" id="toggle-voice" class="pill-switch" checked />
             </label>
           </div>
 
-          <div class="settings-footer">
-            <button type="button" id="btn-recalibrate-settings" class="sticker-btn secondary-btn">
-              Kalibrasi Ulang
+          <div class="modal-actions-row">
+            <button type="button" id="btn-recalibrate-settings" class="pastel-btn secondary-btn">
+              RECALIBRATE
             </button>
-            <button type="button" id="btn-save-settings" class="sticker-btn primary-cta">
-              Simpan ♡
+            <button type="button" id="btn-save-settings" class="pastel-btn primary-cta">
+              DONE ♡
             </button>
           </div>
         </div>
       </section>
 
-      <!-- Bottom-Left: Compact Mirrored PiP Camera Preview with Pastel Skeleton -->
-      <div id="pip-camera-box" class="pip-camera-box hidden" aria-label="Preview Kamera Body Tracking">
+      <!-- Bottom-Left: Mirrored PiP Camera Preview with Pastel Skeleton -->
+      <div id="pip-camera-box" class="pip-camera-box hidden" aria-label="Body Tracking Camera Preview">
         <video id="camera-video" playsinline webkit-playsinline autoplay muted></video>
         <canvas id="skeleton-canvas"></canvas>
         <div id="pip-lane-dots" class="pip-lane-dots">
@@ -370,10 +427,10 @@
         </div>
       </div>
 
-      <!-- Bottom-Right: Chibi Cardio Coach & Speech Bubble -->
+      <!-- Bottom-Right: Bunny-Hoodie Mascot Companion & English Speech Bubble -->
       <aside id="chibi-coach-area" class="chibi-coach-area" aria-live="polite">
         <div id="coach-bubble" class="coach-bubble">
-          <span id="coach-bubble-text">Mind the clouds~ Klik Enter Cardio buat mulai! ♡</span>
+          <span id="coach-bubble-text">Welcome to Liliebe World~ Tap START RUN when you're ready! ♡</span>
         </div>
         <div id="chibi-avatar-slot" class="chibi-avatar-slot"></div>
       </aside>

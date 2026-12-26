@@ -1,10 +1,22 @@
-import { WORKOUT_MODES } from '../game/themes.js';
-
 function formatTime(sec) {
   const s = Math.max(0, Math.floor(sec));
   const mm = String(Math.floor(s / 60)).padStart(2, '0');
   const ss = String(s % 60).padStart(2, '0');
   return `${mm}:${ss}`;
+}
+
+function renderHeartLivesSvg(lives) {
+  let html = '<span class="hud-lives-hearts">';
+  for (let i = 0; i < 3; i++) {
+    const filled = i < lives;
+    html += `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M12 20.5s-7-4.5-8.8-8.6C1.8 8.7 4 5.5 7.4 5.5c2 0 3.5 1.1 4.6 2.6 1.1-1.5 2.6-2.6 4.6-2.6 3.4 0 5.6 3.2 4.2 6.4-1.8 4.1-8.8 8.6-8.8 8.6Z"
+        fill="${filled ? '#F25E7C' : 'rgba(242, 94, 124, 0.16)'}"
+        stroke="#8C4E65" stroke-width="1.8" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  html += '</span>';
+  return html;
 }
 
 export class UIManager {
@@ -28,7 +40,6 @@ export class UIManager {
       hudHiitChip: document.getElementById('hud-hiit-chip'),
       hudHiit: document.getElementById('hud-hiit'),
 
-      staminaWrap: document.getElementById('stamina-wrap'),
       staminaFill: document.getElementById('stamina-fill'),
 
       actionCue: document.getElementById('action-cue'),
@@ -38,7 +49,6 @@ export class UIManager {
       countdownBadge: document.getElementById('countdown-badge'),
 
       startOverlay: document.getElementById('start-overlay'),
-      modeDesc: document.getElementById('mode-desc'),
       toggleLowStart: document.getElementById('toggle-low-impact-start'),
       btnEnterCardio: document.getElementById('btn-enter-cardio'),
       btnTouchOnly: document.getElementById('btn-touch-only'),
@@ -86,34 +96,49 @@ export class UIManager {
       toggleVoice: document.getElementById('toggle-voice'),
 
       btnMute: document.getElementById('btn-mute'),
+      iconSoundOn: document.getElementById('icon-sound-on'),
+      iconSoundOff: document.getElementById('icon-sound-off'),
+
+      skyMoodToggle: document.querySelector('.sky-mood-toggle'),
+      themeBtns: Array.from(document.querySelectorAll('[data-theme-btn]')),
+      durationBtns: Array.from(document.querySelectorAll('[data-duration]')),
+      intensityBtns: Array.from(document.querySelectorAll('[data-intensity]')),
+
       pipCameraBox: document.getElementById('pip-camera-box'),
       laneDots: Array.from(document.querySelectorAll('.lane-dot')),
-      themeBtns: Array.from(document.querySelectorAll('[data-theme-btn]')),
-      modeTabs: Array.from(document.querySelectorAll('[data-mode]')),
     };
   }
 
   _bindEvents() {
-    // 3 Sky Theme Switcher
+    // Sliding Sky Mood Toggle (Day / Sunset / Night)
     this.el.themeBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         const themeId = btn.dataset.themeBtn;
+        const idx = btn.dataset.idx || '1';
         this.el.themeBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        if (this.el.skyMoodToggle) {
+          this.el.skyMoodToggle.dataset.activeIndex = idx;
+        }
         document.body.dataset.theme = themeId;
         this.handlers.onThemeChange?.(themeId);
       });
     });
 
-    // Workout Mode Tabs
-    this.el.modeTabs.forEach((tab) => {
-      tab.addEventListener('click', () => {
-        const modeId = tab.dataset.mode;
-        this.el.modeTabs.forEach((t) => t.classList.toggle('active', t === tab));
-        const mode = WORKOUT_MODES[modeId];
-        if (mode) {
-          this.el.modeDesc.textContent = `${mode.description} 🍓`;
-        }
-        this.handlers.onModeChange?.(modeId);
+    // Duration selector pills (5 MIN, 10 MIN, 15 MIN, ENDLESS)
+    this.el.durationBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const durId = btn.dataset.duration;
+        this.el.durationBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        this.handlers.onDurationChange?.(durId);
+      });
+    });
+
+    // Intensity selector pills (Chill / Sweat)
+    this.el.intensityBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const intenId = btn.dataset.intensity;
+        this.el.intensityBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        this.handlers.onIntensityChange?.(intenId);
       });
     });
 
@@ -126,7 +151,7 @@ export class UIManager {
     this.el.toggleLowStart.addEventListener('change', (e) => syncLowImpact(e.target.checked));
     this.el.toggleLowSettings.addEventListener('change', (e) => syncLowImpact(e.target.checked));
 
-    // Primary CTA ("Enter Cardio ♡")
+    // Primary CTA ("START RUN ♡") & Touch/Keyboard Mode
     this.el.btnEnterCardio.addEventListener('click', () => this.handlers.onEnterCardio?.());
     this.el.btnTouchOnly.addEventListener('click', () => this.handlers.onStartTouchOnly?.());
 
@@ -145,15 +170,16 @@ export class UIManager {
     this.el.btnSummarySettings.addEventListener('click', () => this.openSettings());
     this.el.btnSummaryMenu.addEventListener('click', () => this.handlers.onBackToMenu?.());
 
-    // Mute toggle
+    // Sound mute toggle with crisp inline SVGs
     this.muted = false;
     this.el.btnMute.addEventListener('click', () => {
       this.muted = !this.muted;
-      this.el.btnMute.textContent = this.muted ? '🔇' : '🔊';
+      this.el.iconSoundOn.classList.toggle('hidden', this.muted);
+      this.el.iconSoundOff.classList.toggle('hidden', !this.muted);
       this.handlers.onMuteChange?.(this.muted);
     });
 
-    // Settings drawer
+    // Settings modal
     this.el.btnSettings.addEventListener('click', () => this.openSettings());
     this.el.btnCloseSettings.addEventListener('click', () => this.closeSettings());
     this.el.btnSaveSettings.addEventListener('click', () => this.closeSettings());
@@ -179,16 +205,11 @@ export class UIManager {
     this.el.sliderSquat.addEventListener('input', emitSensitivity);
     this.el.sliderLane.addEventListener('input', emitSensitivity);
 
-    this.el.toggleBgm.addEventListener('change', (e) => {
-      this.handlers.onBgmChange?.(e.target.checked);
-    });
-    this.el.toggleVoice.addEventListener('change', (e) => {
-      this.handlers.onVoiceChange?.(e.target.checked);
-    });
+    this.el.toggleBgm.addEventListener('change', (e) => this.handlers.onBgmChange?.(e.target.checked));
+    this.el.toggleVoice.addEventListener('change', (e) => this.handlers.onVoiceChange?.(e.target.checked));
   }
 
   _bindTouchAndKeyboard() {
-    // Keyboard controls for easy desktop / iPad external keyboard testing
     window.addEventListener('keydown', (e) => {
       if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
       switch (e.code) {
@@ -226,7 +247,6 @@ export class UIManager {
       }
     });
 
-    // Touch swipe fallback directly on the game canvas
     const canvas = document.getElementById('game-canvas');
     let startX = 0;
     let startY = 0;
@@ -263,9 +283,16 @@ export class UIManager {
     );
   }
 
-  // --- Screen Transitions ---
+  fadeOutIntro() {
+    this.el.startOverlay.classList.add('fading-out');
+  }
 
   showScreen(state, hasCamera = false) {
+    document.body.dataset.screen = state;
+    if (state === 'menu') {
+      this.el.startOverlay.classList.remove('fading-out');
+    }
+
     this.el.startOverlay.classList.toggle('hidden', state !== 'menu');
     this.el.calibrationOverlay.classList.toggle('hidden', state !== 'calibrating');
     this.el.countdownOverlay.classList.toggle('hidden', state !== 'countdown');
@@ -274,10 +301,9 @@ export class UIManager {
 
     const inRun = state === 'playing' || state === 'paused';
     this.el.hudLeft.classList.toggle('hidden', !inRun);
-    this.el.staminaWrap.classList.toggle('hidden', !inRun);
     this.el.btnPause.classList.toggle('hidden', state !== 'playing');
 
-    this.el.pipCameraBox.classList.toggle('hidden', !hasCamera || state === 'menu');
+    this.el.pipCameraBox.classList.toggle('hidden', !hasCamera || state === 'menu' || state === 'transitioning');
     this.el.summaryHandsUpHint.classList.toggle('hidden', !hasCamera || state !== 'summary');
 
     if (state !== 'playing') {
@@ -306,7 +332,7 @@ export class UIManager {
     } else {
       this.el.calibProgressFill.style.width = `${pct}%`;
       this.el.calibProgressLabel.textContent =
-        pct > 0 ? `Tahan tangan ke atas... ${pct}% ✨` : 'Angkat kedua tangan untuk mulai ♡';
+        pct > 0 ? `Hold both hands up... ${pct}% ✨` : 'Raise both hands to start ♡';
     }
   }
 
@@ -339,21 +365,21 @@ export class UIManager {
     this.el.hudScore.textContent = String(data.score);
 
     if (data.combo >= 2) {
-      this.el.hudCombo.textContent = `x${data.combo} 🔥`;
+      this.el.hudCombo.textContent = `x${data.combo} ✨`;
       this.el.hudComboChip.classList.remove('hidden');
     } else {
       this.el.hudComboChip.classList.add('hidden');
     }
 
     if (Number.isFinite(data.lives)) {
-      this.el.hudLives.textContent = '♥'.repeat(data.lives) + '♡'.repeat(Math.max(0, 3 - data.lives));
+      this.el.hudLives.innerHTML = renderHeartLivesSvg(data.lives);
       this.el.hudLivesChip.classList.remove('hidden');
     } else {
       this.el.hudLivesChip.classList.add('hidden');
     }
 
     if (data.hiitPhase) {
-      this.el.hudHiit.textContent = data.hiitPhase === 'work' ? 'GLOW! ✨' : 'RELAX ☁️';
+      this.el.hudHiit.textContent = data.hiitPhase === 'work' ? 'SWEAT! ✨' : 'CHILL ♡';
       this.el.hudHiitChip.classList.remove('hidden');
     } else {
       this.el.hudHiitChip.classList.add('hidden');
@@ -364,7 +390,7 @@ export class UIManager {
   }
 
   showSummary(summary, hasCamera) {
-    this.el.summaryModeSub.textContent = `${summary.modeLabel} • Max Kombo x${summary.maxCombo}`;
+    this.el.summaryModeSub.textContent = `${summary.modeLabel} • Best Streak x${summary.maxCombo}`;
     this.el.sumDuration.textContent = formatTime(summary.durationSec);
     this.el.sumCalories.textContent = `${summary.calories} kcal`;
     this.el.sumJumps.textContent = String(summary.jumps);
