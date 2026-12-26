@@ -1,0 +1,20 @@
+{
+  "name": "liliebe-cardio-run",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Liliebe Cardio Run - Cozy Pastel 3D Body-Tracking Endless Runner for iPadOS Safari",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.18",
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "vite": "^6.1.0"
+  }
+}

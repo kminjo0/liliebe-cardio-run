@@ -1,0 +1,26 @@
+{
+  "name": "Liliebe Cardio Run",
+  "short_name": "Liliebe Run",
+  "description": "Cozy pastel 3D cardio endless runner dengan real-time body tracking untuk iPad",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#F5A4C4",
+  "theme_color": "#F5A4C4",
+  "categories": ["games", "fitness", "health"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
