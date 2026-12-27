@@ -31,6 +31,8 @@ export class UIManager {
     this.el = {
       hudLeft: document.getElementById('hud-left'),
       hudTimer: document.getElementById('hud-timer'),
+      hudStepsChip: document.getElementById('hud-steps-chip'),
+      hudSteps: document.getElementById('hud-steps'),
       hudBerries: document.getElementById('hud-berries'),
       hudScore: document.getElementById('hud-score'),
       hudComboChip: document.getElementById('hud-combo-chip'),
@@ -40,7 +42,10 @@ export class UIManager {
       hudHiitChip: document.getElementById('hud-hiit-chip'),
       hudHiit: document.getElementById('hud-hiit'),
 
+      staminaLabel: document.getElementById('stamina-label'),
       staminaFill: document.getElementById('stamina-fill'),
+      jarSvgIcon: document.getElementById('jar-svg-icon'),
+      jarCountBadge: document.getElementById('jar-count-badge'),
 
       actionCue: document.getElementById('action-cue'),
       actionCueText: document.getElementById('action-cue-text'),
@@ -49,6 +54,7 @@ export class UIManager {
       countdownBadge: document.getElementById('countdown-badge'),
 
       startOverlay: document.getElementById('start-overlay'),
+      lowImpactChipStart: document.getElementById('low-impact-chip-start'),
       toggleLowStart: document.getElementById('toggle-low-impact-start'),
       btnEnterCardio: document.getElementById('btn-enter-cardio'),
       btnTouchOnly: document.getElementById('btn-touch-only'),
@@ -70,6 +76,8 @@ export class UIManager {
       summaryModeSub: document.getElementById('summary-mode-sub'),
       sumDuration: document.getElementById('sum-duration'),
       sumCalories: document.getElementById('sum-calories'),
+      sumStat3Label: document.getElementById('sum-stat3-label'),
+      sumStat4Label: document.getElementById('sum-stat4-label'),
       sumJumps: document.getElementById('sum-jumps'),
       sumSquats: document.getElementById('sum-squats'),
       sumBerries: document.getElementById('sum-berries'),
@@ -133,11 +141,17 @@ export class UIManager {
       });
     });
 
-    // Intensity selector pills (Chill / Sweat)
+    // Intensity selector pills (Walk / Chill / Sweat)
     this.el.intensityBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
         const intenId = btn.dataset.intensity;
         this.el.intensityBtns.forEach((b) => b.classList.toggle('active', b === btn));
+        const isWalk = intenId === 'walk';
+        document.body.dataset.walkMode = isWalk ? 'true' : 'false';
+        if (this.el.lowImpactChipStart) {
+          this.el.lowImpactChipStart.classList.toggle('hidden', isWalk);
+        }
+        this.el.btnEnterCardio.textContent = isWalk ? 'START WALK ♡' : 'START RUN ♡';
         this.handlers.onIntensityChange?.(intenId);
       });
     });
@@ -151,7 +165,7 @@ export class UIManager {
     this.el.toggleLowStart.addEventListener('change', (e) => syncLowImpact(e.target.checked));
     this.el.toggleLowSettings.addEventListener('change', (e) => syncLowImpact(e.target.checked));
 
-    // Primary CTA ("START RUN ♡") & Touch/Keyboard Mode
+    // Primary CTA ("START RUN ♡" / "START WALK ♡") & Touch/Keyboard Mode
     this.el.btnEnterCardio.addEventListener('click', () => this.handlers.onEnterCardio?.());
     this.el.btnTouchOnly.addEventListener('click', () => this.handlers.onStartTouchOnly?.());
 
@@ -223,6 +237,14 @@ export class UIManager {
           e.preventDefault();
           this.handlers.onManualInput?.('right');
           break;
+        case 'KeyQ':
+          e.preventDefault();
+          this.handlers.onManualInput?.('handLeft');
+          break;
+        case 'KeyE':
+          e.preventDefault();
+          this.handlers.onManualInput?.('handRight');
+          break;
         case 'ArrowUp':
         case 'KeyW':
         case 'Space':
@@ -268,10 +290,15 @@ export class UIManager {
       (e) => {
         if (!tracking || e.changedTouches.length === 0) return;
         tracking = false;
-        const dx = e.changedTouches[0].clientX - startX;
+        const endX = e.changedTouches[0].clientX;
+        const dx = endX - startX;
         const dy = e.changedTouches[0].clientY - startY;
         const dist = Math.hypot(dx, dy);
-        if (dist < 28) return;
+        if (dist < 28) {
+          // Gentle tap on left/right side pops bubbles in Cozy Walk mode!
+          this.handlers.onManualInput?.(endX < window.innerWidth * 0.5 ? 'handLeft' : 'handRight');
+          return;
+        }
 
         if (Math.abs(dx) > Math.abs(dy)) {
           this.handlers.onManualInput?.(dx > 0 ? 'right' : 'left');
@@ -360,9 +387,16 @@ export class UIManager {
   }
 
   updateHud(data) {
+    const isWalk = Boolean(data.isWalk);
     this.el.hudTimer.textContent = formatTime(data.remainingSec);
     this.el.hudBerries.textContent = String(data.strawberries);
     this.el.hudScore.textContent = String(data.score);
+
+    // Cozy Walk Step Counter Pill
+    this.el.hudStepsChip.classList.toggle('hidden', !isWalk);
+    if (isWalk) {
+      this.el.hudSteps.textContent = String(data.steps || 0);
+    }
 
     if (data.combo >= 2) {
       this.el.hudCombo.textContent = `x${data.combo} ✨`;
@@ -385,16 +419,46 @@ export class UIManager {
       this.el.hudHiitChip.classList.add('hidden');
     }
 
-    this.el.staminaFill.style.width = `${Math.max(4, data.stamina)}%`;
-    this.el.staminaFill.classList.toggle('boosting', data.isBoosting);
+    // Sparkle Bar (Cardio) vs Berry Jar Progress Bar (Cozy Walk)
+    if (isWalk) {
+      this.el.staminaLabel.textContent = 'BERRY JAR';
+      this.el.jarSvgIcon.classList.remove('hidden');
+      this.el.staminaFill.style.width = `${Math.max(5, data.jarProgress || 0)}%`;
+      this.el.staminaFill.classList.add('berry-jar-fill');
+      this.el.staminaFill.classList.toggle('boosting', data.isBoosting);
+      if ((data.jarsFilled || 0) > 0) {
+        this.el.jarCountBadge.textContent = `×${data.jarsFilled}`;
+        this.el.jarCountBadge.classList.remove('hidden');
+      } else {
+        this.el.jarCountBadge.classList.add('hidden');
+      }
+    } else {
+      this.el.staminaLabel.textContent = 'SPARKLE';
+      this.el.jarSvgIcon.classList.add('hidden');
+      this.el.jarCountBadge.classList.add('hidden');
+      this.el.staminaFill.style.width = `${Math.max(4, data.stamina)}%`;
+      this.el.staminaFill.classList.remove('berry-jar-fill');
+      this.el.staminaFill.classList.toggle('boosting', data.isBoosting);
+    }
   }
 
   showSummary(summary, hasCamera) {
-    this.el.summaryModeSub.textContent = `${summary.modeLabel} • Best Streak x${summary.maxCombo}`;
+    if (summary.isWalk) {
+      const jarsText = summary.jarsFilled > 0 ? `${summary.jarsFilled} Berry Jars 🍓` : 'Cozy Stroll ✨';
+      this.el.summaryModeSub.textContent = `${summary.modeLabel} • ${jarsText}`;
+      this.el.sumStat3Label.textContent = 'Steps';
+      this.el.sumStat4Label.textContent = 'Pops & Stretches';
+      this.el.sumJumps.textContent = String(summary.steps || 0);
+      this.el.sumSquats.textContent = String((summary.bubblesPopped || 0) + (summary.stretches || 0));
+    } else {
+      this.el.summaryModeSub.textContent = `${summary.modeLabel} • Best Streak x${summary.maxCombo}`;
+      this.el.sumStat3Label.textContent = 'Jumps';
+      this.el.sumStat4Label.textContent = 'Squats';
+      this.el.sumJumps.textContent = String(summary.jumps);
+      this.el.sumSquats.textContent = String(summary.squats);
+    }
     this.el.sumDuration.textContent = formatTime(summary.durationSec);
     this.el.sumCalories.textContent = `${summary.calories} kcal`;
-    this.el.sumJumps.textContent = String(summary.jumps);
-    this.el.sumSquats.textContent = String(summary.squats);
     this.el.sumBerries.textContent = String(summary.strawberries);
     this.el.sumScore.textContent = String(summary.score);
     this.setHandsUpProgress(0, true);

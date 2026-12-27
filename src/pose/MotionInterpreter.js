@@ -36,9 +36,17 @@ export class MotionInterpreter {
     this.handsUpTriggered = false;
     this.lastTimestampMs = 0;
 
-    // Cadence (run-in-place / rhythmic bounce) window
+    // Cadence (run-in-place / rhythmic bounce) & walking step detector
     this.yHistory = [];
     this.cadence = 0;
+    this.walkMode = false;
+    this.lastStepMs = 0;
+    this.stepDir = 0;
+    this.stepPeakY = 0.5;
+  }
+
+  setWalkMode(enabled) {
+    this.walkMode = Boolean(enabled);
   }
 
   setLowImpact(enabled) {
@@ -75,6 +83,7 @@ export class MotionInterpreter {
     if (!landmarks || landmarks.length < 17) {
       this.handsUpHoldMs = Math.max(0, this.handsUpHoldMs - dtMs * 1.5);
       this.callbacks.onHandsUpProgress?.(this.handsUpHoldMs / 1500, false);
+      this.callbacks.onHandRaiseState?.({ left: false, right: false, both: false });
       return;
     }
 
@@ -87,6 +96,7 @@ export class MotionInterpreter {
     if (!ls || !rs || (ls.visibility ?? 1) < 0.35 || (rs.visibility ?? 1) < 0.35) {
       this.handsUpHoldMs = Math.max(0, this.handsUpHoldMs - dtMs * 1.5);
       this.callbacks.onHandsUpProgress?.(this.handsUpHoldMs / 1500, false);
+      this.callbacks.onHandRaiseState?.({ left: false, right: false, both: false });
       return;
     }
 
@@ -101,6 +111,7 @@ export class MotionInterpreter {
       this.smoothY = rawMidY;
       this.prevSmoothY = rawMidY;
       this.smoothWidth = rawWidth;
+      this.stepPeakY = rawMidY;
       this.hasSample = true;
     } else {
       this.prevSmoothY = this.smoothY;
@@ -109,10 +120,15 @@ export class MotionInterpreter {
       this.smoothWidth += (rawWidth - this.smoothWidth) * 0.12;
     }
 
-    // Detect "Hands Up" (both wrists raised above shoulder line)
+    // Detect "Hands Up" & individual mirrored left/right hand raises:
+    // On mirrored front camera, user's anatomical left wrist (lw, #15) appears on screen-LEFT,
+    // and anatomical right wrist (rw, #16) appears on screen-RIGHT.
     const leftWristVis = lw && (lw.visibility ?? 1) > 0.32;
     const rightWristVis = rw && (rw.visibility ?? 1) > 0.32;
     const shoulderRefY = rawMidY - 0.025;
+    const gentleHandRefY = rawMidY + 0.01;
+    const leftHandUp = Boolean(leftWristVis && lw.y < gentleHandRefY);
+    const rightHandUp = Boolean(rightWristVis && rw.y < gentleHandRefY);
     const handsUp =
       leftWristVis &&
       rightWristVis &&
@@ -156,6 +172,7 @@ export class MotionInterpreter {
     // 2. Active Gameplay Tracking
     if (appState !== 'playing') {
       this.callbacks.onHandsUpProgress?.(0, handsUp);
+      this.callbacks.onHandRaiseState?.({ left: false, right: false, both: false });
       return;
     }
 
@@ -168,6 +185,11 @@ export class MotionInterpreter {
     }
 
     this.callbacks.onHandsUpProgress?.(0, handsUp);
+    this.callbacks.onHandRaiseState?.({
+      left: leftHandUp,
+      right: rightHandUp,
+      both: leftHandUp && rightHandUp,
+    });
 
     // --- A. Horizontal Lane Shifting (Deadzone + Hysteresis) ---
     const normDx = (this.smoothX - this.baseX) / Math.max(0.18, this.baseWidth);
@@ -191,47 +213,71 @@ export class MotionInterpreter {
       this.callbacks.onLaneChange?.(nextLane);
     }
 
-    // --- B. Vertical Displacement (Jump & Squat) ---
-    // Positive lift = shoulders moved UP relative to calibrated standing baseline
-    const lift = (this.baseY - this.smoothY) / this.baseWidth;
-    const drop = -lift; // Positive drop = shoulders moved DOWN (squat)
-    const verticalVel = (this.prevSmoothY - this.smoothY) / Math.max(0.016, dtMs / 1000);
+    // --- B. Vertical Displacement (Jump & Squat — skipped in Cozy Walk mode) ---
+    if (!this.walkMode) {
+      const lift = (this.baseY - this.smoothY) / this.baseWidth;
+      const drop = -lift;
+      const verticalVel = (this.prevSmoothY - this.smoothY) / Math.max(0.016, dtMs / 1000);
 
-    // Squat detection with hysteresis
-    const squatEnter = 0.42 / this.settings.squatSensitivity;
-    const squatExit = squatEnter * 0.62;
-    if (!this.isSquatting && drop > squatEnter) {
-      this.isSquatting = true;
-    } else if (this.isSquatting && drop < squatExit) {
+      // Squat detection with hysteresis
+      const squatEnter = 0.42 / this.settings.squatSensitivity;
+      const squatExit = squatEnter * 0.62;
+      if (!this.isSquatting && drop > squatEnter) {
+        this.isSquatting = true;
+      } else if (this.isSquatting && drop < squatExit) {
+        this.isSquatting = false;
+      }
+      this.callbacks.onSquatState?.(this.isSquatting);
+
+      // Jump detection (or Low-Impact hands-up / gentle lift!)
+      if (this.lowImpact) {
+        const gentleLiftThresh = 0.16 / this.settings.jumpSensitivity;
+        const headRefY = nose ? nose.y : rawMidY - 0.08;
+        const highHands = leftWristVis && rightWristVis && lw.y < headRefY + 0.04 && rw.y < headRefY + 0.04;
+        const wantsJump = highHands || (!this.isSquatting && lift > gentleLiftThresh);
+        if (wantsJump && this.jumpReady && nowMs - this.lastJumpMs > 620) {
+          this.lastJumpMs = nowMs;
+          this.jumpReady = false;
+          this.callbacks.onJump?.(highHands ? 'hands' : 'jump');
+        } else if (!wantsJump) {
+          this.jumpReady = true;
+        }
+      } else {
+        const jumpThresh = 0.24 / this.settings.jumpSensitivity;
+        if (!this.isSquatting && lift > jumpThresh && verticalVel > 0.12 && this.jumpReady && nowMs - this.lastJumpMs > 520) {
+          this.lastJumpMs = nowMs;
+          this.jumpReady = false;
+          this.callbacks.onJump?.('jump');
+        } else if (lift < jumpThresh * 0.48) {
+          this.jumpReady = true;
+        }
+      }
+    } else if (this.isSquatting) {
       this.isSquatting = false;
-    }
-    this.callbacks.onSquatState?.(this.isSquatting);
-
-    // Jump detection (or Low-Impact hands-up / gentle lift!)
-    if (this.lowImpact) {
-      const gentleLiftThresh = 0.16 / this.settings.jumpSensitivity;
-      const headRefY = nose ? nose.y : rawMidY - 0.08;
-      const highHands = leftWristVis && rightWristVis && lw.y < headRefY + 0.04 && rw.y < headRefY + 0.04;
-      const wantsJump = highHands || (!this.isSquatting && lift > gentleLiftThresh);
-      if (wantsJump && this.jumpReady && nowMs - this.lastJumpMs > 620) {
-        this.lastJumpMs = nowMs;
-        this.jumpReady = false;
-        this.callbacks.onJump?.(highHands ? 'hands' : 'jump');
-      } else if (!wantsJump) {
-        this.jumpReady = true;
-      }
-    } else {
-      const jumpThresh = 0.24 / this.settings.jumpSensitivity;
-      if (!this.isSquatting && lift > jumpThresh && verticalVel > 0.12 && this.jumpReady && nowMs - this.lastJumpMs > 520) {
-        this.lastJumpMs = nowMs;
-        this.jumpReady = false;
-        this.callbacks.onJump?.('jump');
-      } else if (lift < jumpThresh * 0.48) {
-        this.jumpReady = true;
-      }
+      this.callbacks.onSquatState?.(false);
     }
 
-    // --- C. Running / Marching in Place Cadence (fills Strawberry Stamina) ---
+    // --- C. Running / Walking-in-Place Cadence & Individual Step Counter ---
+    const stepDy = this.smoothY - this.prevSmoothY;
+    const stepMinAmp = 0.022 * this.baseWidth;
+    if (Math.abs(stepDy) > 0.002) {
+      const dir = stepDy > 0 ? 1 : -1;
+      if (this.stepDir !== 0 && dir !== this.stepDir) {
+        const swing = Math.abs(this.smoothY - this.stepPeakY);
+        if (swing >= stepMinAmp && nowMs - this.lastStepMs > 320) {
+          this.lastStepMs = nowMs;
+          this.callbacks.onStep?.();
+        }
+        this.stepPeakY = this.smoothY;
+      } else if (
+        (dir === 1 && this.smoothY > this.stepPeakY) ||
+        (dir === -1 && this.smoothY < this.stepPeakY)
+      ) {
+        this.stepPeakY = this.smoothY;
+      }
+      this.stepDir = dir;
+    }
+
     this.yHistory.push({ t: nowMs, y: this.smoothY });
     while (this.yHistory.length > 0 && nowMs - this.yHistory[0].t > 1250) {
       this.yHistory.shift();
@@ -247,15 +293,15 @@ export class MotionInterpreter {
         if (y < minY) minY = y;
         if (y > maxY) maxY = y;
         const dy = y - this.yHistory[i - 1].y;
-        if (Math.abs(dy) > 0.004) {
+        if (Math.abs(dy) > 0.0035) {
           const dir = dy > 0 ? 1 : -1;
           if (lastDir !== 0 && dir !== lastDir) reversals += 1;
           lastDir = dir;
         }
       }
       const amp = (maxY - minY) / this.baseWidth;
-      // Gentle rhythmic bobbing (not standing still, not a single slow crouch)
-      const rhythmic = amp > 0.045 && amp < 0.55 && reversals >= 3;
+      const minAmp = this.walkMode ? 0.026 : 0.045;
+      const rhythmic = amp > minAmp && amp < 0.55 && reversals >= 3;
       const targetCadence = rhythmic ? Math.min(1, (reversals - 2) / 5) : 0;
       this.cadence += (targetCadence - this.cadence) * 0.18;
       this.callbacks.onCadence?.(this.cadence);

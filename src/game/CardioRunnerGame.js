@@ -277,6 +277,7 @@ export class CardioRunnerGame {
 
     this.obstacles = [];
     this.collectibles = [];
+    this.walkEvents = [];
 
     this.playerLane = 1;
     this.playerX = 0;
@@ -293,6 +294,8 @@ export class CardioRunnerGame {
     this.stamina = 0;
     this.boostTimer = 0;
     this.externalCadence = 0;
+    this.handRaiseState = { left: false, right: false, both: false };
+    this.manualHandTimer = { left: 0, right: 0, both: 0 };
   }
 
   _initMoodLerp() {
@@ -414,11 +417,13 @@ export class CardioRunnerGame {
   _getModeConfig() {
     const dur = DURATION_PRESETS[this.durationId] || DURATION_PRESETS['5m'];
     const inten = INTENSITY_PRESETS[this.intensityId] || INTENSITY_PRESETS.chill;
+    const isWalk = Boolean(inten.isWalk);
     return {
       ...inten,
+      isWalk,
       durationSec: dur.durationSec,
       durationLabel: dur.label,
-      lives: dur.lives,
+      lives: isWalk ? Infinity : dur.lives,
       modeSummaryLabel: `${dur.label} • ${inten.label}`,
     };
   }
@@ -432,15 +437,30 @@ export class CardioRunnerGame {
     this.jumpsCount = 0;
     this.squatsCount = 0;
     this.dodgesCount = 0;
+    this.stepsCount = 0;
+    this.stepAcc = 0;
+    this.bubblesPopped = 0;
+    this.stretchesCount = 0;
+    this.jarProgress = 0;
+    this.jarsFilled = 0;
+    this.walkEventCount = 0;
+    this.lastRainbowLane = 1;
+    this.lastBubbleSide = 'right';
+    this.lastCameraStepMs = 0;
+    this.stretchGlowTimer = 0;
+    this.walkCelebrateText = '';
+    this.walkCelebrateTimer = 0;
     this.distance = 0;
     this.runElapsed = 0;
     this.lives = mode.lives;
-    this.spawnTimer = 1.1;
+    this.spawnTimer = mode.isWalk ? 1.4 : 1.1;
     this.patternIndex = 0;
     this.hiitPhase = 'work';
     this.activeCueText = '';
     this.activeCueType = '';
     this.niceJobTimer = 0;
+    this.handRaiseState = { left: false, right: false, both: false };
+    this.manualHandTimer = { left: 0, right: 0, both: 0 };
   }
 
   setTheme(themeId) {
@@ -458,6 +478,10 @@ export class CardioRunnerGame {
     if (!INTENSITY_PRESETS[intensityId]) return;
     this.intensityId = intensityId;
     if (this.state !== 'playing') this._resetStats();
+  }
+
+  isWalkMode() {
+    return Boolean(INTENSITY_PRESETS[this.intensityId]?.isWalk);
   }
 
   setLowImpact(enabled) {
@@ -524,6 +548,7 @@ export class CardioRunnerGame {
   startRun() {
     this._clearDynamicObjects();
     this._resetStats();
+    const mode = this._getModeConfig();
     this.introIsland.visible = false;
     this.runnerWorldGroup.visible = true;
     this.runnerWorldGroup.position.y = 0;
@@ -535,13 +560,23 @@ export class CardioRunnerGame {
     this.isJumping = false;
     this.isSquatting = false;
     this.squatTimer = 0;
-    this.stamina = 15;
+    this.stamina = mode.isWalk ? 0 : 15;
+    this.jarProgress = mode.isWalk ? 12 : 0;
     this.boostTimer = 0;
     this.invincibleTimer = 0;
     this.stumbleTimer = 0;
     this.state = 'playing';
     this._handleResize();
-    this.callbacks.onCoachEvent?.('start');
+
+    if (mode.isWalk) {
+      // Immediately seed a welcoming Rainbow Lane + floating Bubble so the stroll opens with sparkle!
+      this._spawnWalkRainbowLane(1, -24);
+      this._spawnWalkBubble('left', -42);
+      this.spawnTimer = 2.6;
+      this.callbacks.onCoachEvent?.('walk_start');
+    } else {
+      this.callbacks.onCoachEvent?.('start');
+    }
     this._emitHud(true);
   }
 
@@ -567,6 +602,10 @@ export class CardioRunnerGame {
     if (clamped !== this.playerLane && this.state === 'playing') {
       this.playerLane = clamped;
       this.dodgesCount += 1;
+      if (this.isWalkMode()) {
+        this.stepsCount += 2;
+        this._addJarProgress(1.4);
+      }
       this.callbacks.onSoundEvent?.('lane');
     } else if (this.state !== 'playing') {
       this.playerLane = clamped;
@@ -577,8 +616,43 @@ export class CardioRunnerGame {
     this.setTargetLane(this.playerLane + delta);
   }
 
+  setHandRaiseState(state) {
+    this.handRaiseState = {
+      left: Boolean(state?.left),
+      right: Boolean(state?.right),
+      both: Boolean(state?.both),
+    };
+  }
+
+  triggerManualHand(side = 'both') {
+    if (this.state !== 'playing') return;
+    if (side === 'left') {
+      this.manualHandTimer.left = 0.62;
+    } else if (side === 'right') {
+      this.manualHandTimer.right = 0.62;
+    } else {
+      this.manualHandTimer.left = 0.68;
+      this.manualHandTimer.right = 0.68;
+      this.manualHandTimer.both = 0.68;
+    }
+  }
+
+  feedStep() {
+    if (this.state !== 'playing') return;
+    this.lastCameraStepMs = performance.now();
+    this.stepsCount += 1;
+    if (this.isWalkMode()) {
+      this._addJarProgress(1.2);
+    }
+  }
+
   triggerJump(source = 'jump') {
     if (this.state !== 'playing') return;
+    // In Cozy Walk mode, Jump/Space/Swipe-Up gently raises both hands instead of jumping!
+    if (this.isWalkMode()) {
+      this.triggerManualHand('both');
+      return;
+    }
     if (!this.isJumping && this.playerY <= 0.08) {
       this.isJumping = true;
       this.isSquatting = false;
@@ -599,7 +673,7 @@ export class CardioRunnerGame {
   }
 
   triggerSquat(holdDuration = 0.72) {
-    if (this.state !== 'playing') return;
+    if (this.state !== 'playing' || this.isWalkMode()) return;
     const wasSquatting = this.isSquatting;
     this.isSquatting = true;
     this.squatTimer = Math.max(this.squatTimer, holdDuration);
@@ -624,7 +698,7 @@ export class CardioRunnerGame {
   }
 
   setSquatHeld(held) {
-    if (this.state !== 'playing') return;
+    if (this.state !== 'playing' || this.isWalkMode()) return;
     if (held) this.triggerSquat(0.34);
   }
 
@@ -634,15 +708,120 @@ export class CardioRunnerGame {
 
   triggerManualBoost() {
     if (this.state !== 'playing') return;
+    if (this.isWalkMode()) {
+      this.triggerManualHand('both');
+      return;
+    }
     this.stamina = Math.min(100, this.stamina + 25);
+  }
+
+  _addJarProgress(amount) {
+    if (!this.isWalkMode()) return;
+    this.jarProgress += amount;
+    if (this.jarProgress >= 100) {
+      this.jarProgress -= 100;
+      this.jarsFilled += 1;
+      this.score += 250;
+      this.stretchGlowTimer = Math.max(this.stretchGlowTimer, 2.8);
+      this.walkCelebrateText = `BERRY JAR #${this.jarsFilled} FULL! 🍓✨`;
+      this.walkCelebrateTimer = 2.0;
+      const pos = new THREE.Vector3(this.playerX, 1.4, -0.3);
+      this.particles.emitCollectBurst(pos, '#E61C4D');
+      this.particles.emitCollectBurst(pos.clone().add(new THREE.Vector3(0.5, 0.3, 0)), '#FFE17D');
+      this.particles.emitCollectBurst(pos.clone().add(new THREE.Vector3(-0.5, 0.3, 0)), '#FF9CC2');
+      this.callbacks.onSoundEvent?.('boost');
+      this.callbacks.onCoachEvent?.('berry_jar_full');
+    }
   }
 
   _clearDynamicObjects() {
     for (const obs of this.obstacles) this.scene.remove(obs.mesh);
     for (const col of this.collectibles) this.scene.remove(col.mesh);
+    for (const ev of this.walkEvents) this.scene.remove(ev.mesh);
     this.obstacles = [];
     this.collectibles = [];
+    this.walkEvents = [];
     this._setCue('', '');
+  }
+
+  _spawnWalkRainbowLane(lane, centerZ = -58) {
+    const length = 15;
+    const mesh = this.assets.createRainbowLaneStrip(length);
+    mesh.position.set(LANE_X[lane], 0, centerZ);
+    this.scene.add(mesh);
+    this.walkEvents.push({
+      type: 'rainbow',
+      lane,
+      mesh,
+      z: centerZ,
+      length,
+      completed: false,
+    });
+    for (let i = -2; i <= 2; i++) {
+      const colType = i === 0 ? 'heart' : i % 2 === 0 ? 'strawberry' : 'flower';
+      this._spawnCollectible(lane, 0.92, centerZ + i * 2.5, colType);
+    }
+  }
+
+  _spawnWalkBubble(side, spawnZ = -56) {
+    const isLeft = side === 'left';
+    const xPos = isLeft ? -2.2 : 2.2;
+    const baseY = 2.15;
+    const mesh = this.assets.createBubbleTarget(side);
+    mesh.position.set(xPos, baseY, spawnZ);
+    this.scene.add(mesh);
+    this.walkEvents.push({
+      type: 'bubble',
+      side,
+      x: xPos,
+      baseY,
+      mesh,
+      z: spawnZ,
+      phase: Math.random() * Math.PI * 2,
+      completed: false,
+    });
+  }
+
+  _spawnWalkStretchGate(spawnZ = -60) {
+    const mesh = this.assets.createStretchGate();
+    mesh.position.set(0, 0, spawnZ);
+    this.scene.add(mesh);
+    this.walkEvents.push({
+      type: 'stretch',
+      mesh,
+      z: spawnZ,
+      completed: false,
+    });
+    // Celebratory star & strawberry line leading through the Stretch Gate
+    for (let i = -1; i <= 1; i++) {
+      this._spawnCollectible(1, 0.95, spawnZ + i * 2.4, i === 0 ? 'star' : 'strawberry');
+    }
+  }
+
+  _spawnWalkPattern() {
+    const spawnZ = -58;
+    this.walkEventCount += 1;
+
+    if (this.walkEventCount % 4 === 0) {
+      // Cozy Stretch Gate every 4th moment!
+      this._spawnWalkStretchGate(spawnZ);
+    } else if (this.walkEventCount % 2 === 1) {
+      // Floating Bubble Pop (alternating Left & Right so both arms get a gentle reach!)
+      const side = this.lastBubbleSide === 'left' ? 'right' : 'left';
+      this.lastBubbleSide = side;
+      this._spawnWalkBubble(side, spawnZ);
+      this._spawnWalkBubble(side, spawnZ - 6.2);
+      const lane = side === 'left' ? 0 : 2;
+      for (let i = 0; i < 3; i++) {
+        this._spawnCollectible(lane, 0.92, spawnZ - i * 3.0, i === 1 ? 'flower' : 'strawberry');
+      }
+    } else {
+      // Glowing Rainbow Lane nudging a gentle side-step!
+      const candidates = [0, 1, 2].filter((l) => l !== this.lastRainbowLane);
+      const nextLane = candidates[Math.floor(Math.random() * candidates.length)];
+      this.lastRainbowLane = nextLane;
+      this._spawnWalkRainbowLane(nextLane, spawnZ);
+    }
   }
 
   _spawnPattern() {
@@ -952,10 +1131,24 @@ export class CardioRunnerGame {
     }
   }
 
+  _getActiveHands(dt = 0) {
+    if (dt > 0) {
+      this.manualHandTimer.left = Math.max(0, this.manualHandTimer.left - dt);
+      this.manualHandTimer.right = Math.max(0, this.manualHandTimer.right - dt);
+      this.manualHandTimer.both = Math.max(0, this.manualHandTimer.both - dt);
+    }
+    const left = this.handRaiseState.left || this.manualHandTimer.left > 0;
+    const right = this.handRaiseState.right || this.manualHandTimer.right > 0;
+    const both = this.handRaiseState.both || this.manualHandTimer.both > 0 || (left && right);
+    return { left, right, both };
+  }
+
   _updatePlayer(dt, worldSpeed) {
+    const isWalk = this.isWalkMode();
+    const hands = this._getActiveHands(dt);
     const targetX = LANE_X[this.playerLane];
     const prevX = this.playerX;
-    this.playerX = THREE.MathUtils.lerp(this.playerX, targetX, Math.min(1, dt * 13));
+    this.playerX = THREE.MathUtils.lerp(this.playerX, targetX, Math.min(1, dt * (isWalk ? 9.5 : 13)));
     const vx = (this.playerX - prevX) / Math.max(dt, 0.001);
 
     if (this.isJumping || this.playerY > 0) {
@@ -987,17 +1180,19 @@ export class CardioRunnerGame {
     this.player.root.position.set(this.playerX, 0, 0);
     this.player.root.rotation.y = 0;
 
-    const strideFreq = 7.8 + worldSpeed * 0.34;
+    const strideFreq = isWalk ? 5.8 + worldSpeed * 0.16 : 7.8 + worldSpeed * 0.34;
     const stride = this.elapsed * strideFreq;
-    const runBounce = this.isJumping ? 0 : Math.abs(Math.sin(stride)) * 0.18 * (1 - this.squatBlend * 0.8);
+    const bounceAmp = isWalk ? 0.1 : 0.18;
+    const runBounce = this.isJumping ? 0 : Math.abs(Math.sin(stride)) * bounceAmp * (1 - this.squatBlend * 0.8);
 
     this.player.rig.position.y = this.playerY + runBounce - this.squatBlend * 0.42;
-    const finalScaleY = this.squashY * (1 - this.squatBlend * 0.24);
-    const finalScaleXZ = this.squashXZ * (1 + this.squatBlend * 0.15);
+    const stretchLift = isWalk && hands.both ? 0.06 : 0;
+    const finalScaleY = (this.squashY + stretchLift) * (1 - this.squatBlend * 0.24);
+    const finalScaleXZ = (this.squashXZ - stretchLift * 0.5) * (1 + this.squatBlend * 0.15);
     this.player.rig.scale.set(finalScaleXZ, finalScaleY, finalScaleXZ);
 
     this.player.rig.rotation.z = THREE.MathUtils.clamp(-vx * 0.036, -0.3, 0.3) + stumbleWobble;
-    this.player.rig.rotation.x = this.squatBlend * 0.38 + (this.isJumping ? -0.14 : 0.07);
+    this.player.rig.rotation.x = this.squatBlend * 0.38 + (this.isJumping ? -0.14 : isWalk ? 0.02 : 0.07);
 
     if (this.squatBlend > 0.08) {
       const sq = this.squatBlend;
@@ -1020,19 +1215,30 @@ export class CardioRunnerGame {
       this.player.leftArm.rotation.z = 0.48;
       this.player.rightArm.rotation.z = -0.48;
     } else {
-      const swing = Math.sin(stride) * 0.68;
+      const swingAmp = isWalk ? 0.42 : 0.68;
+      const swing = Math.sin(stride) * swingAmp;
       this.player.leftLeg.rotation.x = swing;
       this.player.rightLeg.rotation.x = -swing;
-      this.player.leftKnee.rotation.x = Math.max(0, -swing) * 0.72;
-      this.player.rightKnee.rotation.x = Math.max(0, swing) * 0.72;
-      this.player.leftArm.rotation.x = -swing * 0.82;
-      this.player.rightArm.rotation.x = swing * 0.82;
-      this.player.leftArm.rotation.z = 0.2;
-      this.player.rightArm.rotation.z = -0.2;
+      this.player.leftKnee.rotation.x = Math.max(0, -swing) * (isWalk ? 0.46 : 0.72);
+      this.player.rightKnee.rotation.x = Math.max(0, swing) * (isWalk ? 0.46 : 0.72);
+
+      // In Cozy Walk mode, raising left/right/both hands animates the 3D bunny's arms joyfully!
+      const raiseLeft = isWalk && (hands.left || hands.both);
+      const raiseRight = isWalk && (hands.right || hands.both);
+
+      const targetLeftZ = raiseLeft ? 2.48 + Math.sin(this.elapsed * 9) * 0.14 : 0.2;
+      const targetRightZ = raiseRight ? -2.48 - Math.sin(this.elapsed * 9) * 0.14 : -0.2;
+      const targetLeftX = raiseLeft ? -0.25 : -swing * 0.82;
+      const targetRightX = raiseRight ? -0.25 : swing * 0.82;
+
+      this.player.leftArm.rotation.z = THREE.MathUtils.lerp(this.player.leftArm.rotation.z, targetLeftZ, Math.min(1, dt * 16));
+      this.player.rightArm.rotation.z = THREE.MathUtils.lerp(this.player.rightArm.rotation.z, targetRightZ, Math.min(1, dt * 16));
+      this.player.leftArm.rotation.x = THREE.MathUtils.lerp(this.player.leftArm.rotation.x, targetLeftX, Math.min(1, dt * 16));
+      this.player.rightArm.rotation.x = THREE.MathUtils.lerp(this.player.rightArm.rotation.x, targetRightX, Math.min(1, dt * 16));
     }
 
-    const targetEarL = 0.22 + this.squatBlend * 0.58 + Math.sin(stride * 2) * 0.14;
-    const targetEarR = 0.22 + this.squatBlend * 0.58 + Math.cos(stride * 2) * 0.14;
+    const targetEarL = 0.22 + this.squatBlend * 0.58 + Math.sin(stride * 2) * (isWalk ? 0.09 : 0.14);
+    const targetEarR = 0.22 + this.squatBlend * 0.58 + Math.cos(stride * 2) * (isWalk ? 0.09 : 0.14);
     this.earVelL += ((targetEarL - this.earAngleL) * 115 - this.earVelL * 12) * dt;
     this.earVelR += ((targetEarR - this.earAngleR) * 115 - this.earVelR * 12) * dt;
     this.earAngleL += this.earVelL * dt;
@@ -1056,11 +1262,15 @@ export class CardioRunnerGame {
       this.player.rig.visible = true;
     }
 
-    if (this.state === 'playing' && (this.boostTimer > 0 || this.combo >= 8)) {
+    if (this.stretchGlowTimer > 0) {
+      this.stretchGlowTimer = Math.max(0, this.stretchGlowTimer - dt);
+    }
+
+    if (this.state === 'playing' && (this.boostTimer > 0 || this.stretchGlowTimer > 0 || this.combo >= 8)) {
       this.trailTimer -= dt;
       if (this.trailTimer <= 0) {
-        this.trailTimer = this.boostTimer > 0 ? 0.04 : 0.09;
-        this.particles.emitSprintTrail(new THREE.Vector3(this.playerX, this.playerY, 0.25));
+        this.trailTimer = this.boostTimer > 0 || this.stretchGlowTimer > 0 ? 0.045 : 0.09;
+        this.particles.emitSprintTrail(new THREE.Vector3(this.playerX, this.playerY + (isWalk ? 0.35 : 0), 0.25));
       }
     }
 
@@ -1086,12 +1296,188 @@ export class CardioRunnerGame {
     this.distance += worldSpeed * dt;
     this.score += worldSpeed * dt * (this.boostTimer > 0 ? 2.4 : 1.1);
     if (this.niceJobTimer > 0) this.niceJobTimer -= dt;
+    if (this.walkCelebrateTimer > 0) this.walkCelebrateTimer -= dt;
 
     if (mode.durationSec > 0 && this.runElapsed >= mode.durationSec) {
       this._completeWorkout();
       return;
     }
 
+    if (mode.isWalk) {
+      this._updateWalkGameplay(dt, worldSpeed, mode);
+    } else {
+      this._updateCardioGameplay(dt, worldSpeed, mode);
+    }
+
+    // Collectibles shared across all modes (Strawberries, Flowers, Hearts, Hydration Bottles, Stars)
+    for (let i = this.collectibles.length - 1; i >= 0; i--) {
+      const col = this.collectibles[i];
+      col.z += worldSpeed * dt;
+      col.mesh.position.z = col.z;
+      col.mesh.position.y = col.baseY + Math.sin(this.elapsed * 4 + col.phase) * 0.14;
+      col.mesh.rotation.y += dt * 2.4;
+
+      if (!col.collected && Math.abs(col.z) < 1.15) {
+        const dx = Math.abs(this.playerX - LANE_X[col.lane]);
+        const playerCenterY = this.playerY + (this.isSquatting ? 0.55 : 0.95);
+        const dy = Math.abs(playerCenterY - col.mesh.position.y);
+        if (dx < 1.15 && dy < 1.3) {
+          col.collected = true;
+          this._handleCollect(col);
+        }
+      }
+
+      if (col.collected || col.z > 10) {
+        this.scene.remove(col.mesh);
+        this.collectibles.splice(i, 1);
+      }
+    }
+
+    this.hudTimer -= dt;
+    if (this.hudTimer <= 0) {
+      this.hudTimer = 0.085;
+      this._emitHud(false);
+    }
+  }
+
+  _updateWalkGameplay(dt, worldSpeed, mode) {
+    const nowMs = performance.now();
+    // Smooth walking step cadence when not receiving active camera steps (e.g. Touch/Keyboard or light stroll)
+    if (nowMs - this.lastCameraStepMs > 1800) {
+      this.stepAcc += dt * 1.72;
+      while (this.stepAcc >= 1) {
+        this.stepAcc -= 1;
+        this.stepsCount += 1;
+        this._addJarProgress(0.65);
+      }
+    }
+
+    this.spawnTimer -= dt;
+    if (this.spawnTimer <= 0) {
+      this._spawnWalkPattern();
+      const progress = Math.min(1, this.runElapsed / 300);
+      const baseInt = THREE.MathUtils.lerp(mode.spawnInterval, mode.minSpawnInterval, progress);
+      this.spawnTimer = baseInt * (0.94 + Math.random() * 0.14);
+    }
+
+    const hands = this._getActiveHands(0);
+    let upcomingWalk = null;
+
+    for (let i = this.walkEvents.length - 1; i >= 0; i--) {
+      const ev = this.walkEvents[i];
+      ev.z += worldSpeed * dt;
+      ev.mesh.position.z = ev.z;
+
+      if (ev.type === 'bubble') {
+        const bobY = ev.baseY + Math.sin(this.elapsed * 3.1 + ev.phase) * 0.24;
+        ev.mesh.position.y = bobY;
+        const u = ev.mesh.userData;
+        if (u?.innerCharm) u.innerCharm.rotation.y += dt * 2.2;
+        if (u?.haloRing) u.haloRing.rotation.z += dt * 1.4;
+
+        // Generous pop window as the bubble floats near the player!
+        if (!ev.completed && ev.z > -4.6 && ev.z < 2.2) {
+          const matchingHand = ev.side === 'left' ? hands.left || hands.both : hands.right || hands.both;
+          if (matchingHand) {
+            ev.completed = true;
+            this.bubblesPopped += 1;
+            this.combo += 1;
+            this.maxCombo = Math.max(this.maxCombo, this.combo);
+            this.score += 120;
+            this.earVelL += 3.0;
+            this.earVelR += 3.0;
+            this.squashY = 1.12;
+            this.squashXZ = 0.92;
+            const popPos = ev.mesh.position.clone();
+            this.particles.emitCollectBurst(popPos, ev.side === 'left' ? '#FF7FB6' : '#7ADFFF');
+            this.particles.emitCollectBurst(popPos, '#FFE17D');
+            this.callbacks.onSoundEvent?.('pop');
+            if (this.bubblesPopped % 3 === 1) {
+              this.callbacks.onCoachEvent?.('bubble_pop');
+            }
+            this.walkCelebrateText = 'POP! SPARKLY~ ✨';
+            this.walkCelebrateTimer = 0.85;
+            this._addJarProgress(16);
+            this.scene.remove(ev.mesh);
+            this.walkEvents.splice(i, 1);
+            continue;
+          }
+        }
+
+        const tti = -ev.z / Math.max(worldSpeed, 1);
+        if (!ev.completed && tti > -0.15 && tti < 2.3) {
+          if (!upcomingWalk || ev.z > upcomingWalk.z) upcomingWalk = ev;
+        }
+      } else if (ev.type === 'stretch') {
+        const u = ev.mesh.userData;
+        if (u?.hangingStars) {
+          u.hangingStars.forEach((st, idx) => {
+            st.rotation.y += dt * 2.0;
+            st.position.y = 2.72 + Math.sin(this.elapsed * 3 + idx) * 0.1;
+          });
+        }
+        if (u?.bow) {
+          u.bow.rotation.z = Math.sin(this.elapsed * 2.4) * 0.08;
+        }
+
+        if (!ev.completed && ev.z > -4.8 && ev.z < 2.0 && hands.both) {
+          ev.completed = true;
+          this.stretchesCount += 1;
+          this.combo += 2;
+          this.maxCombo = Math.max(this.maxCombo, this.combo);
+          this.score += 180;
+          this.stretchGlowTimer = 3.2;
+          this.squashY = 1.16;
+          this.squashXZ = 0.9;
+          for (const lx of LANE_X) {
+            this.particles.emitCollectBurst(new THREE.Vector3(lx, 2.3, ev.z), '#FFE17D');
+            this.particles.emitCollectBurst(new THREE.Vector3(lx, 1.8, ev.z), '#FF9CC2');
+          }
+          this.callbacks.onSoundEvent?.('stretch');
+          this.callbacks.onCoachEvent?.('stretch_done');
+          this.walkCelebrateText = 'LOVELY STRETCH! ✨';
+          this.walkCelebrateTimer = 1.65;
+          this._addJarProgress(24);
+        }
+
+        const tti = -ev.z / Math.max(worldSpeed, 1);
+        if (!ev.completed && tti > -0.1 && tti < 2.9) {
+          if (!upcomingWalk || ev.type === 'stretch') upcomingWalk = ev;
+        }
+      } else if (ev.type === 'rainbow') {
+        const tti = -(ev.z - ev.length * 0.4) / Math.max(worldSpeed, 1);
+        if (tti > 0.1 && tti < 2.2) {
+          if (!upcomingWalk) upcomingWalk = ev;
+        }
+      }
+
+      if (ev.z > 16) {
+        this.scene.remove(ev.mesh);
+        this.walkEvents.splice(i, 1);
+      }
+    }
+
+    if (this.walkCelebrateTimer > 0 && this.walkCelebrateText) {
+      this._setCue(this.walkCelebrateText, 'nice');
+    } else if (upcomingWalk) {
+      if (upcomingWalk.type === 'stretch') {
+        this._setCue('STRETCH UP! ♡', 'stretch');
+      } else if (upcomingWalk.type === 'bubble') {
+        this._setCue(
+          upcomingWalk.side === 'left' ? '← RAISE LEFT HAND! ✨' : 'RAISE RIGHT HAND! → ✨',
+          upcomingWalk.side === 'left' ? 'left' : 'right'
+        );
+      } else if (upcomingWalk.type === 'rainbow') {
+        if (upcomingWalk.lane < this.playerLane) this._setCue('← RAINBOW LANE! ♡', 'left');
+        else if (upcomingWalk.lane > this.playerLane) this._setCue('RAINBOW LANE! → ♡', 'right');
+        else this._setCue('RAINBOW LANE! ✨', 'stay');
+      }
+    } else {
+      this._setCue('', '');
+    }
+  }
+
+  _updateCardioGameplay(dt, worldSpeed, mode) {
     if (this.boostTimer > 0) {
       this.boostTimer -= dt;
       this.stamina = Math.max(0, (this.boostTimer / 6.0) * 100);
@@ -1172,60 +1558,41 @@ export class CardioRunnerGame {
     } else {
       this._setCue('', '');
     }
-
-    for (let i = this.collectibles.length - 1; i >= 0; i--) {
-      const col = this.collectibles[i];
-      col.z += worldSpeed * dt;
-      col.mesh.position.z = col.z;
-      col.mesh.position.y = col.baseY + Math.sin(this.elapsed * 4 + col.phase) * 0.14;
-      col.mesh.rotation.y += dt * 2.4;
-
-      if (!col.collected && Math.abs(col.z) < 1.1) {
-        const dx = Math.abs(this.playerX - LANE_X[col.lane]);
-        const playerCenterY = this.playerY + (this.isSquatting ? 0.55 : 0.95);
-        const dy = Math.abs(playerCenterY - col.mesh.position.y);
-        if (dx < 1.08 && dy < 1.25) {
-          col.collected = true;
-          this._handleCollect(col);
-        }
-      }
-
-      if (col.collected || col.z > 10) {
-        this.scene.remove(col.mesh);
-        this.collectibles.splice(i, 1);
-      }
-    }
-
-    this.hudTimer -= dt;
-    if (this.hudTimer <= 0) {
-      this.hudTimer = 0.085;
-      this._emitHud(false);
-    }
   }
 
   _handleCollect(col) {
     const mult = this.boostTimer > 0 ? 2 : 1;
+    const isWalk = this.isWalkMode();
     if (col.type === 'strawberry') {
       this.strawberries += 1;
       this.score += 50 * mult;
-      this.stamina = Math.min(100, this.stamina + 8);
+      if (isWalk) this._addJarProgress(10);
+      else this.stamina = Math.min(100, this.stamina + 8);
       this.particles.emitCollectBurst(col.mesh.position, '#E61C4D');
       this.callbacks.onSoundEvent?.('strawberry');
+    } else if (col.type === 'flower') {
+      this.score += 65 * mult;
+      if (isWalk) this._addJarProgress(8);
+      this.particles.emitCollectBurst(col.mesh.position, '#FFAED6');
+      this.callbacks.onSoundEvent?.('sparkle');
     } else if (col.type === 'heart') {
       this.score += 90 * mult;
-      this.stamina = Math.min(100, this.stamina + 16);
+      if (isWalk) this._addJarProgress(12);
+      else this.stamina = Math.min(100, this.stamina + 16);
       this.particles.emitCollectBurst(col.mesh.position, '#FF6F9F');
       this.callbacks.onSoundEvent?.('sparkle');
     } else if (col.type === 'ribbon') {
       this.score += 80 * mult;
-      this.stamina = Math.min(100, this.stamina + 12);
+      if (isWalk) this._addJarProgress(11);
+      else this.stamina = Math.min(100, this.stamina + 12);
       this.particles.emitCollectBurst(col.mesh.position, '#FF9CC2');
       this.callbacks.onSoundEvent?.('sparkle');
     } else {
       this.score += 120 * mult;
       this.combo += 1;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
-      this.stamina = Math.min(100, this.stamina + 14);
+      if (isWalk) this._addJarProgress(14);
+      else this.stamina = Math.min(100, this.stamina + 14);
       this.particles.emitCollectBurst(col.mesh.position, '#FFE17D');
       this.callbacks.onSoundEvent?.('sparkle');
     }
@@ -1262,11 +1629,17 @@ export class CardioRunnerGame {
     const mode = this._getModeConfig();
     const remainingSec = mode.durationSec > 0 ? Math.max(0, mode.durationSec - this.runElapsed) : this.runElapsed;
     this.callbacks.onHudUpdate?.({
+      isWalk: mode.isWalk,
       score: Math.floor(this.score),
       strawberries: this.strawberries,
+      steps: this.stepsCount,
+      jarProgress: Math.round(this.jarProgress),
+      jarsFilled: this.jarsFilled,
+      bubblesPopped: this.bubblesPopped,
+      stretches: this.stretchesCount,
       combo: this.combo,
       stamina: Math.round(this.stamina),
-      isBoosting: this.boostTimer > 0,
+      isBoosting: this.boostTimer > 0 || this.stretchGlowTimer > 0,
       lives: this.lives,
       remainingSec,
       isCountdownTimer: mode.durationSec > 0,
@@ -1280,16 +1653,26 @@ export class CardioRunnerGame {
     this._setCue('', '');
     const mode = this._getModeConfig();
     const durationMin = this.runElapsed / 60;
-    const estCalories = Math.max(
-      1,
-      Math.round(durationMin * 6.2 + this.jumpsCount * 0.45 + this.squatsCount * 0.55 + this.dodgesCount * 0.12)
-    );
+    const estCalories = mode.isWalk
+      ? Math.max(
+          1,
+          Math.round(durationMin * 3.8 + this.stepsCount * 0.04 + this.bubblesPopped * 0.25 + this.stretchesCount * 0.4)
+        )
+      : Math.max(
+          1,
+          Math.round(durationMin * 6.2 + this.jumpsCount * 0.45 + this.squatsCount * 0.55 + this.dodgesCount * 0.12)
+        );
 
     const summary = {
+      isWalk: mode.isWalk,
       modeLabel: mode.modeSummaryLabel,
       durationSec: Math.round(this.runElapsed),
       jumps: this.jumpsCount,
       squats: this.squatsCount,
+      steps: this.stepsCount,
+      bubblesPopped: this.bubblesPopped,
+      stretches: this.stretchesCount,
+      jarsFilled: this.jarsFilled,
       strawberries: this.strawberries,
       score: Math.floor(this.score),
       maxCombo: this.maxCombo,

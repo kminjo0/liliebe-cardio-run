@@ -96,6 +96,17 @@ export const DURATION_PRESETS = {
 };
 
 export const INTENSITY_PRESETS = {
+  walk: {
+    id: 'walk',
+    label: 'Walk',
+    baseSpeed: 7.5,
+    maxSpeed: 9.0,
+    spawnInterval: 2.35,
+    minSpawnInterval: 1.95,
+    hiit: false,
+    isWalk: true,
+    description: 'Cozy stroll with bubble pops, rainbow lanes, stretches & berry jar',
+  },
   chill: {
     id: 'chill',
     label: 'Chill',
@@ -104,6 +115,7 @@ export const INTENSITY_PRESETS = {
     spawnInterval: 2.15,
     minSpawnInterval: 1.62,
     hiit: false,
+    isWalk: false,
     description: 'Cozy rhythm with relaxed jumps & squats',
   },
   sweat: {
@@ -114,6 +126,7 @@ export const INTENSITY_PRESETS = {
     spawnInterval: 1.72,
     minSpawnInterval: 1.18,
     hiit: true,
+    isWalk: false,
     hiitWorkSec: 35,
     hiitRestSec: 20,
     description: 'Upbeat cardio pace with glowing HIIT bursts',

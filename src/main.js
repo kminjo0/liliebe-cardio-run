@@ -61,6 +61,12 @@ class LiliebeCardioApp {
       onCadence: (intensity) => {
         this.game.feedCadence(intensity);
       },
+      onHandRaiseState: (handState) => {
+        this.game.setHandRaiseState(handState);
+      },
+      onStep: () => {
+        this.game.feedStep();
+      },
     });
 
     this.pose = new PoseTracker(
@@ -85,7 +91,10 @@ class LiliebeCardioApp {
       },
       onIntensityChange: (intenId) => {
         this.sound.play('click');
+        const isWalk = intenId === 'walk';
         this.game.setIntensity(intenId);
+        this.motion.setWalkMode(isWalk);
+        this.sound.setWalkTempo(isWalk);
       },
       onLowImpactChange: (enabled) => {
         this.game.setLowImpact(enabled);
@@ -317,6 +326,10 @@ class LiliebeCardioApp {
     } else if (action === 'right') {
       this.game.shiftLane(1);
       this.ui.setActiveLaneDot(this.game.playerLane);
+    } else if (action === 'handLeft') {
+      this.game.triggerManualHand('left');
+    } else if (action === 'handRight') {
+      this.game.triggerManualHand('right');
     } else if (action === 'jump') {
       this.game.triggerJump('jump');
     } else if (action === 'squat') {

@@ -1816,11 +1816,227 @@ export class DioramaAssets {
       const h = this._mesh(this.shared.heartGeo, this.pal.red, 0, 0, 0, false);
       h.scale.setScalar(0.58);
       group.add(h);
+    } else if (type === 'flower') {
+      // Cute 5-petal pastel blossom for Walk Mode Rainbow Lanes!
+      const petalMat = Math.random() < 0.5 ? this.pal.blush : this.pal.lilacGloss;
+      for (let p = 0; p < 5; p++) {
+        const a = (p / 5) * Math.PI * 2;
+        const petal = this._mesh(this.shared.sphereLow, petalMat, Math.cos(a) * 0.22, Math.sin(a) * 0.22, 0, false);
+        petal.scale.set(0.18, 0.18, 0.08);
+        group.add(petal);
+      }
+      const center = this._mesh(this.shared.sphereLow, this.pal.butter, 0, 0, 0.04, false);
+      center.scale.set(0.14, 0.14, 0.1);
+      group.add(center);
     } else {
       const st = this._mesh(this.shared.starGeo, this.pal.starCharm, 0, 0, 0, false);
       st.scale.setScalar(0.5);
       group.add(st);
     }
+    return group;
+  }
+
+  /**
+   * Cozy Walk Mode: Floating Glossy Iridescent Pastel Bubble Target (Left or Right hand pop!)
+   */
+  createBubbleTarget(side = 'left') {
+    const group = new THREE.Group();
+    const isLeft = side === 'left';
+
+    const bubbleMat = new THREE.MeshPhysicalMaterial({
+      color: isLeft ? 0xffc6e2 : 0xbef2ff,
+      roughness: 0.06,
+      metalness: 0.05,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      transparent: true,
+      opacity: 0.52,
+      ior: 1.33,
+      envMapIntensity: 1.5,
+      emissive: isLeft ? 0xff7fb6 : 0x7adfff,
+      emissiveIntensity: 0.22,
+    });
+
+    const bubbleCore = new THREE.Group();
+    const sphere = this._mesh(this.shared.sphereMed, bubbleMat, 0, 0, 0, false);
+    sphere.scale.setScalar(0.84);
+    bubbleCore.add(sphere);
+
+    // Glossy specular highlight dot inside bubble
+    const glint = this._mesh(this.shared.sphereLow, this.pal.white, -0.26, 0.32, 0.56, false);
+    glint.scale.set(0.16, 0.1, 0.08);
+    bubbleCore.add(glint);
+
+    // Inner charm: Cherry Heart (Left) or Golden Star (Right)
+    const innerCharm = this._mesh(
+      isLeft ? this.shared.heartGeo : this.shared.starGeo,
+      isLeft ? this.pal.red : this.pal.starCharm,
+      0,
+      0,
+      0,
+      false
+    );
+    innerCharm.scale.setScalar(0.46);
+    bubbleCore.add(innerCharm);
+
+    // Orbiting delicate pearl/neon ring around the bubble
+    const haloRing = this._mesh(
+      new THREE.TorusGeometry(1.02, 0.032, 8, 32),
+      isLeft ? this.pal.neonPink : this.pal.neonCyan,
+      0,
+      0,
+      0,
+      false
+    );
+    haloRing.rotation.x = Math.PI * 0.35;
+    haloRing.rotation.y = isLeft ? 0.35 : -0.35;
+    bubbleCore.add(haloRing);
+
+    // Cute side badge ("L ♡" or "R ♡") floating right above the bubble
+    const badgeTex = makeCanvasTex(128, 64, (ctx, w, h) => {
+      ctx.fillStyle = '#fffaf3';
+      ctx.beginPath();
+      ctx.roundRect(6, 6, w - 12, h - 12, 24);
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = isLeft ? '#e85d8a' : '#4fa6d8';
+      ctx.stroke();
+      ctx.fillStyle = '#5b2a3a';
+      ctx.font = 'bold 30px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(isLeft ? '← L ♡' : '♡ R →', w / 2, h / 2 + 2);
+    });
+    const badge = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.92, 0.46),
+      new THREE.MeshBasicMaterial({ map: badgeTex, transparent: true })
+    );
+    badge.position.set(0, 1.18, 0.15);
+    bubbleCore.add(badge);
+
+    group.add(bubbleCore);
+
+    // Soft pastel shadow/ring marker directly on the track floor below the bubble
+    const floorRing = this._mesh(
+      new THREE.RingGeometry(0.42, 0.62, 24),
+      new THREE.MeshBasicMaterial({
+        color: isLeft ? 0xff9ec7 : 0x9ce8ff,
+        transparent: true,
+        opacity: 0.55,
+        side: THREE.DoubleSide,
+      }),
+      0,
+      -2.0,
+      0,
+      false
+    );
+    floorRing.rotation.x = -Math.PI / 2;
+    group.add(floorRing);
+
+    group.userData = { bubbleCore, innerCharm, haloRing };
+    return group;
+  }
+
+  /**
+   * Cozy Walk Mode: Glowing Pastel Rainbow Lane Carpet lined with tiny blossoms!
+   */
+  createRainbowLaneStrip(length = 14) {
+    const group = new THREE.Group();
+    const bandWidth = 0.34;
+    const colors = [this.pal.rainbow[0], this.pal.rainbow[1], this.pal.rainbow[2], this.pal.rainbow[3], this.pal.rainbow[4]];
+
+    colors.forEach((mat, i) => {
+      const x = (i - 2) * bandWidth;
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(bandWidth * 1.02, length), mat);
+      strip.rotation.x = -Math.PI / 2;
+      strip.position.set(x, 0.048, 0);
+      group.add(strip);
+    });
+
+    // Little decorative pastel flower & pearl markers along both edges of the rainbow carpet
+    for (let i = 0; i < 6; i++) {
+      const z = -length * 0.42 + (i / 5) * length * 0.84;
+      for (const side of [-1, 1]) {
+        const dot = this._mesh(
+          this.shared.sphereLow,
+          i % 2 === 0 ? this.pal.pearl : this.pal.fairy,
+          side * 0.96,
+          0.11,
+          z,
+          false
+        );
+        dot.scale.setScalar(0.09);
+        group.add(dot);
+      }
+    }
+
+    return group;
+  }
+
+  /**
+   * Cozy Walk Mode: Welcoming "♡ STRETCH UP! ♡" Floral & Chrome Archway (never harms player!)
+   */
+  createStretchGate() {
+    const group = new THREE.Group();
+    const halfSpan = 3.65;
+
+    for (const side of [-1, 1]) {
+      group.add(
+        this._mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.22, 16), this.pal.cream, side * halfSpan, 0.11, 0),
+        this._mesh(new THREE.CylinderGeometry(0.12, 0.14, 3.25, 14), this.pal.chrome, side * halfSpan, 1.72, 0)
+      );
+      const pearlCap = this._mesh(this.shared.sphereLow, this.pal.pearl, side * halfSpan, 3.42, 0, false);
+      pearlCap.scale.setScalar(0.24);
+      group.add(pearlCap);
+
+      // Mini pastel flower garlands climbing the poles
+      for (let f = 0; f < 4; f++) {
+        const fl = this._mesh(
+          this.shared.sphereLow,
+          f % 2 === 0 ? this.pal.blush : this.pal.mint,
+          side * (halfSpan - 0.16),
+          0.75 + f * 0.65,
+          0.08,
+          false
+        );
+        fl.scale.setScalar(0.15);
+        group.add(fl);
+      }
+    }
+
+    // Glowing overhead header banner ("♡ STRETCH UP! ♡") high above the player
+    group.add(this._rbox(halfSpan * 2 + 0.35, 0.72, 0.24, 0.12, this.pal.lilacGloss, 0, 3.35, 0));
+
+    const signTex = makeCanvasTex(512, 96, (ctx, w, h) => {
+      ctx.fillStyle = '#fffaf3';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#d64579';
+      ctx.font = 'bold 48px Fredoka, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('♡ STRETCH UP! ♡', w / 2, h / 2 + 3);
+    });
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(halfSpan * 1.85, 0.52),
+      new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.4 })
+    );
+    banner.position.set(0, 3.35, 0.14);
+    group.add(banner);
+
+    // Twinkling golden stars hanging softly under the arch
+    const hangingStars = [];
+    for (let i = -2; i <= 2; i++) {
+      const st = this._mesh(this.shared.starGeo, i % 2 === 0 ? this.pal.starCharm : this.pal.fairy, i * 1.3, 2.72, 0.08, false);
+      st.scale.setScalar(0.24);
+      group.add(st);
+      hangingStars.push(st);
+    }
+
+    const bow = this.createRibbonMesh(0.75, this.pal.red);
+    bow.position.set(0, 3.88, 0.12);
+    group.add(bow);
+
+    group.userData = { hangingStars, bow };
     return group;
   }
 

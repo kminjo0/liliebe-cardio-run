@@ -15,6 +15,7 @@ export class SoundEngine {
     this.bgmStep = 0;
     this.lastSpokenMs = 0;
     this.enVoice = null;
+    this.walkTempo = false;
   }
 
   unlock() {
@@ -91,6 +92,16 @@ export class SoundEngine {
     }
   }
 
+  setWalkTempo(isWalk) {
+    const next = Boolean(isWalk);
+    if (this.walkTempo === next) return;
+    this.walkTempo = next;
+    if (this.bgmTimer) {
+      this.stopBgm();
+      this.startBgm();
+    }
+  }
+
   startBgm() {
     if (this.bgmTimer || !this.ctx) return;
     const melody = [
@@ -106,6 +117,7 @@ export class SoundEngine {
       196.0, 0, 174.61, 0, 196.0, 0, 261.63, 0,
     ];
 
+    const stepMs = this.walkTempo ? 305 : 242;
     this.bgmTimer = setInterval(() => {
       if (!this.ctx || this.ctx.state !== 'running' || this.sfxMuted || !this.bgmEnabled) return;
       const t = this.ctx.currentTime + 0.02;
@@ -113,10 +125,10 @@ export class SoundEngine {
       const mFreq = melody[idx];
       const bFreq = bass[idx];
 
-      if (mFreq > 0) this._tone(mFreq, t, 0.19, 'triangle', 0.24, this.bgmGain);
-      if (bFreq > 0) this._tone(bFreq, t, 0.26, 'sine', 0.32, this.bgmGain);
+      if (mFreq > 0) this._tone(mFreq, t, this.walkTempo ? 0.25 : 0.19, 'triangle', 0.22, this.bgmGain);
+      if (bFreq > 0) this._tone(bFreq, t, 0.28, 'sine', 0.3, this.bgmGain);
       this.bgmStep += 1;
-    }, 242);
+    }, stepMs);
   }
 
   stopBgm() {
@@ -137,6 +149,15 @@ export class SoundEngine {
       case 'strawberry':
         this._tone(880, t, 0.09, 'sine', 0.26);
         this._tone(1318.5, t + 0.055, 0.14, 'triangle', 0.24);
+        break;
+      case 'pop':
+        this._slide(460, 1180, t, 0.085, 'sine', 0.28);
+        this._tone(1567.98, t + 0.06, 0.14, 'triangle', 0.2);
+        break;
+      case 'stretch':
+        [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => {
+          this._tone(f, t + i * 0.065, 0.36, 'sine', 0.2);
+        });
         break;
       case 'sparkle':
         [784, 987.77, 1174.66, 1567.98].forEach((f, i) => {

@@ -53,6 +53,20 @@ const COACH_LINES = {
     'Oops! No worries, keep going! ♡',
     'Just a fluffy cloud bump~ Keep smiling! ✨',
   ],
+  walk_start: [
+    'Cozy walk time! Enjoy the pastel breeze~ ♡',
+  ],
+  bubble_pop: [
+    'Pop! Sparkly bubble burst~ ✨',
+    'Lovely reach! Pop pop~ ♡',
+  ],
+  stretch_done: [
+    'Ooh, lovely shoulder stretch! Feel that glow~ ✨',
+    'So refreshing! Keep strolling~ ♡',
+  ],
+  berry_jar_full: [
+    'Berry jar full! You are glowing on your stroll~ 🍓✨',
+  ],
   finish: [
     'Workout complete! You were amazing! ♡',
   ],
